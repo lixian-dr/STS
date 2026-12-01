@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e6b55">
+<title>Subject Teacher System</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style id="pgStyle"></style>
+<style>
+/* ---------- base ---------- */
+:root{--p:#0e6b55;--pd:#094a3b;--pl:#e4f3ee;--acc:#e8a13a;--bg:#f3f6f5;--card:#fff;--tx:#1b2a26;--mu:#62736e;--bd:#dce5e1;--red:#c0392b;--redl:#fdecea;--ok:#1e8e5a;--warn:#a86a10;--warnl:#fff5dc}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.4}
+h2{margin:4px 0 12px;font-size:22px}h3{margin:0 0 8px;font-size:17px}h4{margin:14px 0 6px}
+p{margin:6px 0}.mu{color:var(--mu);font-size:14px}.hid{display:none!important}.c{text-align:center}.r{text-align:right}
+.red{color:var(--red);font-weight:700}.low{background:var(--redl)!important;color:var(--red)}
+#top{position:sticky;top:0;z-index:20;background:var(--p);color:#fff;padding:11px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#top b{font-size:17px}#top span{font-size:13px;opacity:.9}
+#nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--bd);display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#nav button{flex:0 0 auto;min-width:74px;padding:7px 6px 8px;border:0;background:none;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+#nav .ic{font-size:21px;line-height:1.2}
+#nav button.on{color:var(--p);font-weight:700;box-shadow:inset 0 3px 0 var(--p);background:var(--pl)}
+#main{padding:14px 12px 96px;max-width:1150px;margin:0 auto}
+@media(min-width:900px){
+ #nav{top:46px;right:auto;width:210px;flex-direction:column;border-top:0;border-right:1px solid var(--bd);overflow-y:auto}
+ #nav button{flex-direction:row;font-size:15px;padding:13px 16px;gap:10px;justify-content:flex-start}
+ #nav button.on{box-shadow:inset 4px 0 0 var(--p)}
+ #main{margin-left:210px;padding:20px 24px 40px;max-width:none}
+}
+/* ---------- components ---------- */
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}.wrap{flex-wrap:wrap}.end{justify-content:flex-end}.grow{flex:1;min-width:0}
+.grid2,.grid3,.grid4{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:560px){.grid2{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}.grid4{grid-template-columns:repeat(4,1fr)}}
+.btn{border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;min-height:46px;background:#e9eeec;color:var(--tx);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--p);color:#fff}.btn.sec{background:var(--pl);color:var(--pd)}.btn.dan{background:var(--redl);color:var(--red)}.btn.acc{background:var(--acc);color:#2b1d00}
+.btn.sm{padding:7px 11px;min-height:36px;font-size:13px;border-radius:8px}.btn.blk{width:100%}
+label{display:block;font-size:13px;color:var(--mu);font-weight:600}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 10px;border:1px solid #c5d1cc;border-radius:9px;background:#fff;color:var(--tx);margin-top:3px}
+textarea{min-height:90px;resize:vertical}input[type=checkbox]{width:22px;height:22px;margin:0 6px 0 0;vertical-align:middle}
+input.bad{border-color:var(--red);background:var(--redl)}
+.chk{display:inline-flex;align-items:center;font-size:15px;color:var(--tx);font-weight:500;margin:4px 12px 4px 0}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+.tabs button{flex:0 0 auto;border:1px solid var(--bd);background:#fff;border-radius:20px;padding:9px 15px;font-size:14px;font-weight:600;color:var(--mu);cursor:pointer}
+.tabs button.on{background:var(--p);color:#fff;border-color:var(--p)}
+.li{background:#fff;border:1px solid var(--bd);border-radius:11px;padding:11px 12px;margin-bottom:7px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.li.tap{cursor:pointer}.li small{color:var(--mu)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+.tbl th,.tbl td{border:1px solid var(--bd);padding:7px 8px;text-align:left;white-space:nowrap}
+.tbl th{background:var(--pl);color:var(--pd);font-size:13px}.tbl td.wrapc{white-space:normal;min-width:160px}
+.g{display:inline-block;min-width:26px;text-align:center;padding:1px 6px;border-radius:6px;color:#fff;font-weight:700;font-size:13px}
+.gA{background:#1e8e5a}.gB{background:#0e7c86}.gC{background:#2f6fb3}.gD{background:#d08a1c}.gF{background:#c0392b}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px}.stat b{display:block;font-size:24px;color:var(--p)}.stat span{font-size:13px;color:var(--mu)}
+.short{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(min-width:700px){.short{grid-template-columns:repeat(3,1fr)}}
+.alert{border-radius:10px;padding:10px 12px;margin-bottom:7px;background:var(--warnl);color:var(--warn);font-weight:600;font-size:14px;cursor:pointer}
+.alert.bad{background:var(--redl);color:var(--red)}
+.bar{height:12px;background:#e3e9e6;border-radius:6px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:var(--ok)}.bar.behind i{background:var(--red)}
+.ab{display:flex;gap:5px}.ab button{width:46px;height:46px;border-radius:10px;border:1px solid #c5d1cc;background:#fff;font-weight:700;font-size:16px;cursor:pointer;color:var(--mu)}
+.ab .onP{background:#1e8e5a;color:#fff;border-color:#1e8e5a}.ab .onA{background:#c0392b;color:#fff;border-color:#c0392b}.ab .onL{background:#d08a1c;color:#fff;border-color:#d08a1c}.ab .onE{background:#5b6f8a;color:#fff;border-color:#5b6f8a}
+.mrow .mk{width:92px;text-align:center;font-weight:700;margin:0}.mrow .mk.q{width:62px;padding:9px 4px}
+.mp{min-width:74px;font-weight:700;font-size:14px}.qs{display:flex;gap:5px;overflow-x:auto;width:100%}
+.ch{width:100%;height:auto;display:block;margin:6px 0}
+.scroll{max-height:170px;overflow-y:auto;border:1px solid var(--bd);border-radius:9px;padding:8px;margin-top:3px}
+#modal{position:fixed;inset:0;background:rgba(10,30,25,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.mbox{background:#fff;width:100%;max-width:620px;max-height:92vh;overflow-y:auto;border-radius:16px 16px 0 0;padding:16px}
+.mbox label{margin-bottom:9px}
+@media(min-width:700px){#modal{align-items:center}.mbox{border-radius:16px}}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#1b2a26;color:#fff;padding:10px 16px;border-radius:22px;font-size:14px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+#toast.on{opacity:1}
+.qbox{border:2px solid var(--p);border-radius:14px;padding:14px;background:#fff;margin-bottom:12px}
+/* ---------- report layout (used in preview and in print) ---------- */
+.prev{background:#fff;border:1px solid var(--bd);border-radius:10px;padding:12px;overflow-x:auto}
+.rep{font-family:Arial,Helvetica,sans-serif;font-size:12.5px;color:#000;min-width:560px}
+.rep table.rw{width:100%;border-collapse:collapse}.rep table.rw>thead>tr>td,.rep table.rw>tbody>tr>td{border:0;padding:0}
+.rh{display:flex;align-items:center;justify-content:center;gap:14px;text-align:center;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}
+.rh img{max-height:64px;max-width:80px}.rs{font-size:17px;font-weight:700}.rm{font-style:italic}.ra{font-size:11.5px}
+.rt1{text-align:center;font-size:14.5px;margin:6px 0 2px;text-decoration:underline}.rsub{text-align:center;margin-bottom:8px}
+.rep h4{margin:10px 0 4px;font-size:13px}
+.rep table.rt{border-collapse:collapse;width:100%;margin-bottom:6px}
+.rep .rt th,.rep .rt td{border:1px solid #333;padding:3px 6px;text-align:left}.rep .rt th{background:#e8e8e8}
+.rep .rt .c{text-align:center}.rep .rt.sm th,.rep .rt.sm td{font-size:10.5px;padding:2px 3px}
+.rep .info{display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;margin:8px 0}
+.rep .box{border:1px solid #333;padding:6px 8px;margin:6px 0}.rep .cmt{min-height:44px;outline:none}
+.rep .sig{display:grid;grid-template-columns:1fr 1fr;gap:18px 30px;margin-top:22px}
+.rep .rf{margin-top:10px;font-size:10.5px;color:#444;border-top:1px solid #999;padding-top:3px}
+.rep .lowp{color:#c0392b;font-weight:700}.rep .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rep svg.ch{max-width:520px}
+#printArea{display:none}
+@media screen{.rep .cmt{background:#fffbe6}}
+@media print{
+ #app,#modal,#toast{display:none!important}#printArea{display:block}
+ body{background:#fff}.noprint{display:none!important}.rep{min-width:0}
+ .page{page-break-after:always}.page:last-child{page-break-after:auto}
+ .rep tr,.rep .box,.rep svg{page-break-inside:avoid}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="top"><b>Subject Teacher System</b><span id="sub"></span><button id="inst" class="hid" onclick="installApp()" style="margin-left:auto;border:0;border-radius:8px;padding:7px 12px;font-weight:700;background:#e8a13a;color:#2b1d00">⬇ Install app</button></header>
+ <nav id="nav"></nav>
+ <main id="main"></main>
+</div>
+<div id="modal" class="hid"><div class="mbox"><h3 id="mt"></h3><div id="mb"></div>
+ <div class="row end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="mok">Save</button></div></div></div>
+<div id="toast"></div>
+<div id="printArea"></div>
+<script>
+/* =====================================================================
+   SUBJECT TEACHER SYSTEM — single-file offline app
+   SECTION A: CORE (data model + all calculations, no screen code here)
+   ===================================================================== */
+const KEY = 'subjectTeacherSystem_v1';
+
+/* Grading scale (fixed, applied exactly) */
+const GRADES = [
+  { g: 'A', min: 75, max: 100, sw: 'Bora Sana', en: 'Excellent' },
+  { g: 'B', min: 65, max: 74, sw: 'Vizuri Sana', en: 'Very Good' },
+  { g: 'C', min: 45, max: 64, sw: 'Vizuri', en: 'Good' },
+  { g: 'D', min: 30, max: 44, sw: 'Inaridhisha', en: 'Satisfactory' },
+  { g: 'F', min: 0, max: 29, sw: 'Hafifu', en: 'Weak' }
+];
+const GCOL = { A: '#1e8e5a', B: '#0e7c86', C: '#2f6fb3', D: '#d08a1c', F: '#c0392b' };
+
+const DEF_CATS = () => [
+  { id: 'hw', name: 'Homework/Classwork', sw: 'Kazi za Nyumbani/Darasani', weight: 10 },
+  { id: 'quiz', name: 'Quizzes/Tests', sw: 'Majaribio', weight: 20 },
+  { id: 'proj', name: 'Assignment/Project', sw: 'Kazi Maalum/Mradi', weight: 10 },
+  { id: 'mid', name: 'Midterm', sw: 'Mtihani wa Nusu Muhula', weight: 20 },
+  { id: 'term', name: 'Terminal Exam', sw: 'Mtihani wa Muhula', weight: 40 }
+];
+
+const DEF_TEMPLATES = () => [
+  { id: 'absence', name: 'Absence',
+    sw: 'Ndugu {jina_mzazi}, mwanafunzi {jina_mwanafunzi} wa {kidato} hakuhudhuria kipindi cha {somo} leo {tarehe}. Tafadhali tujulishe sababu. Mwl. {mwalimu}, {shule}.',
+    en: 'Dear {jina_mzazi}, {jina_mwanafunzi} of {kidato} did not attend the {somo} lesson today {tarehe}. Kindly let us know the reason. Tr. {mwalimu}, {shule}.' },
+  { id: 'test', name: 'Test / exam result',
+    sw: 'Ndugu {jina_mzazi}, {jina_mwanafunzi} wa {kidato} amepata alama {alama}, gredi {gredi}, nafasi ya {nafasi} kati ya {jumla} katika {tathmini} ya somo la {somo}. Mwl. {mwalimu}, {shule}.',
+    en: 'Dear {jina_mzazi}, {jina_mwanafunzi} of {kidato} scored {alama}, grade {gredi}, position {nafasi} out of {jumla} in {tathmini} ({somo}). Tr. {mwalimu}, {shule}.' },
+  { id: 'term', name: 'Term result',
+    sw: 'Ndugu {jina_mzazi}, matokeo ya muhula ya {jina_mwanafunzi} ({kidato}) somo la {somo}: alama {alama}, gredi {gredi}, nafasi ya {nafasi} kati ya {jumla}. Mahudhurio: {mahudhurio}. Mwl. {mwalimu}, {shule}.',
+    en: 'Dear {jina_mzazi}, term result for {jina_mwanafunzi} ({kidato}) in {somo}: mark {alama}, grade {gredi}, position {nafasi} out of {jumla}. Attendance: {mahudhurio}. Tr. {mwalimu}, {shule}.' },
+  { id: 'poor', name: 'Poor performance / meet the teacher',
+    sw: 'Ndugu {jina_mzazi}, maendeleo ya {jina_mwanafunzi} wa {kidato} katika somo la {somo} hayaridhishi (alama {alama}, gredi {gredi}). Tafadhali fika shuleni tuzungumze namna ya kumsaidia. Mwl. {mwalimu}, {shule}.',
+    en: 'Dear {jina_mzazi}, the progress of {jina_mwanafunzi} of {kidato} in {somo} is not satisfactory (mark {alama}, grade {gredi}). Please come to school so we can discuss how to help. Tr. {mwalimu}, {shule}.' },
+  { id: 'homework', name: 'Missing homework / assignment',
+    sw: 'Ndugu {jina_mzazi}, {jina_mwanafunzi} wa {kidato} hajawasilisha kazi ya somo la {somo} aliyopewa. Tafadhali mhimize aikamilishe na kuiwasilisha. Mwl. {mwalimu}, {shule}.',
+    en: 'Dear {jina_mzazi}, {jina_mwanafunzi} of {kidato} has not submitted the {somo} work that was given. Please encourage him/her to complete and submit it. Tr. {mwalimu}, {shule}.' },
+  { id: 'congrats', name: 'Congratulations',
+    sw: 'Ndugu {jina_mzazi}, hongera! {jina_mwanafunzi} wa {kidato} amefanya vizuri sana katika somo la {somo}: alama {alama}, gredi {gredi}, nafasi ya {nafasi} kati ya {jumla}. Aendelee na bidii hiyo. Mwl. {mwalimu}, {shule}.',
+    en: 'Dear {jina_mzazi}, congratulations! {jina_mwanafunzi} of {kidato} has done very well in {somo}: mark {alama}, grade {gredi}, position {nafasi} out of {jumla}. Keep it up. Tr. {mwalimu}, {shule}.' },
+  { id: 'general', name: 'General announcement (free text)',
+    sw: 'Ndugu {jina_mzazi}, {ujumbe} Mwl. {mwalimu}, {shule}.',
+    en: 'Dear {jina_mzazi}, {ujumbe} Tr. {mwalimu}, {shule}.' }
+];
+
+function blankDB() {
+  return {
+    v: 1,
+    settings: { teacher: '', phone: '', school: '', motto: '', address: '', pobox: '', logo: '',
+      subjectEn: 'Biology', subjectSw: 'Biolojia', term: 'I', year: new Date().getFullYear(), hod: '',
+      lang: 'sw', termStart: '', categories: DEF_CATS(), templates: DEF_TEMPLATES() },
+    classes: [],      // {id,name,form,days:[1..6]}
+    students: [],     // {id,name,adm,gender,classId,parent,phone,notes:[{id,date,text}]}
+    attendance: [],   // {id,classId,date,period,marks:{studentId:'P'|'A'|'L'|'E'}}
+    assessments: [],  // {id,title,catId,classIds,date,topicIds,max,questions:[{label,max,topicId}],marks:{sid:number|'NS'},qm:{sid:[..]}}
+    topics: [],       // {id,form,title,subs:[..],week,order}
+    coverage: {},     // {classId:{topicId:{status:'N'|'I'|'C',date}}}
+    lessons: [],      // {id,date,classId,period,topicId,sub,taught,homework,notes}
+    messages: [],     // {id,date,sid,studentName,parent,phone,method,text,status}
+    comments: {},     // edited teacher comments for the student report {sid:text}
+    archives: [],     // previous terms
+    lastBackup: null
+  };
+}
+let DB = blankDB();
+
+/* ---------- small helpers ---------- */
+let OVR = null; // language override (the app screens force English)
+const T = (sw, en) => ((OVR || DB.settings.lang) === 'en' ? en : sw);
+function inEn(fn) { const o = OVR; OVR = 'en'; try { return fn(); } finally { OVR = o; } }
+const byId = (list, id) => list.find(x => x.id === id);
+const byName = (a, b) => a.name.localeCompare(b.name);
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function iso(d) { const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+function today() { return iso(new Date()); }
+function addDays(s, n) { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); }
+function fmtDate(s) { if (!s) return ''; const p = s.slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function mondayOf(s) { const d = new Date(s + 'T12:00:00'); return addDays(s, -((d.getDay() + 6) % 7)); }
+function fmtNum(n) { return n == null ? '' : String(Math.round(n * 100) / 100); }
+const rnd = x => Math.round(x + 1e-9);
+
+/* ---------- grades ---------- */
+function gradeOf(p) { if (p == null || isNaN(p)) return null; const r = rnd(p); return GRADES.find(x => r >= x.min) || GRADES[4]; }
+function remarkOf(g) { return g ? T(g.sw, g.en) : ''; }
+
+/* ---------- phones & links ---------- */
+/* Returns 2557XXXXXXXX / 2556XXXXXXXX, or '' when the number is not a valid Tanzanian mobile */
+function normPhone(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 10 && d[0] === '0') d = '255' + d.slice(1);
+  else if (d.length === 9 && /^[67]/.test(d)) d = '255' + d;
+  return /^255[67]\d{8}$/.test(d) ? d : '';
+}
+function waLink(p, msg) { return 'https://wa.me/' + normPhone(p) + '?text=' + encodeURIComponent(msg); }
+function smsLink(p, msg) { return 'sms:+' + normPhone(p) + '?body=' + encodeURIComponent(msg); }
+
+/* ---------- classes / students ---------- */
+function studentsOf(cid) { return DB.students.filter(s => s.classId === cid).sort(byName); }
+function classLabel(c) { if (!c) return ''; return T(c.name.replace(/^form\s*/i, 'Kidato cha '), c.name); }
+function catName(id, print) { const c = byId(DB.settings.categories, id); if (!c) return '-'; return print ? T(c.sw || c.name, c.name) : c.name; }
+
+/* ---------- marks ---------- */
+/* st: 'OK' | 'NS' (not submitted = 0) | 'ABS' (blank, never counted) */
+function markOf(a, sid) {
+  const m = a.marks ? a.marks[sid] : undefined;
+  if (m === 'NS') return { st: 'NS', raw: 0, pct: 0 };
+  if (m === undefined || m === null || m === '') return { st: 'ABS', raw: null, pct: null };
+  return { st: 'OK', raw: +m, pct: (+m) / a.max * 100 };
+}
+function assessmentsOf(cid) { return DB.assessments.filter(a => a.classIds.includes(cid)).sort((a, b) => (a.date || '').localeCompare(b.date || '')); }
+
+/* Average % per category for one student (null when the category has no marks) */
+function catAverages(sid) {
+  const st = byId(DB.students, sid), out = {};
+  for (const c of DB.settings.categories) {
+    const ps = DB.assessments.filter(a => a.catId === c.id && a.classIds.includes(st.classId))
+      .map(a => markOf(a, sid)).filter(m => m.st !== 'ABS').map(m => m.pct);
+    out[c.id] = ps.length ? ps.reduce((x, y) => x + y, 0) / ps.length : null;
+  }
+  return out;
+}
+/* Weighted term mark. Missing categories -> remaining weights rescaled to 100% and star=true */
+function termMark(sid) {
+  const cats = catAverages(sid); let ws = 0, sum = 0, miss = false;
+  for (const c of DB.settings.categories) {
+    const w = +c.weight || 0; if (w <= 0) continue;
+    if (cats[c.id] == null) { miss = true; continue; }
+    ws += w; sum += w * cats[c.id];
+  }
+  if (ws === 0) return { mark: null, star: false, cats };
+  return { mark: rnd(sum / ws), star: miss, cats };
+}
+/* Competition ranking: higher is better, ties share a position (1,2,2,4) */
+function rankMap(items) {
+  const s = items.filter(x => x.val != null).sort((a, b) => b.val - a.val), map = {};
+  let pos = 0, prev = null;
+  s.forEach((x, i) => { if (x.val !== prev) { pos = i + 1; prev = x.val; } map[x.id] = pos; });
+  return { map, ranked: s.length, count: items.length };
+}
+function classPositions(cid) { return rankMap(studentsOf(cid).map(s => ({ id: s.id, val: termMark(s.id).mark }))); }
+function formPositions(form) {
+  const ids = DB.classes.filter(c => c.form == form).map(c => c.id);
+  return rankMap(DB.students.filter(s => ids.includes(s.classId)).map(s => ({ id: s.id, val: termMark(s.id).mark })));
+}
+function termTable(cid) {
+  const c = byId(DB.classes, cid), cp = classPositions(cid), fp = formPositions(c.form);
+  return studentsOf(cid).map(s => { const tm = termMark(s.id); return { s, tm, val: tm.mark, g: gradeOf(tm.mark), posC: cp.map[s.id] || null, posF: fp.map[s.id] || null, nC: cp.count, nF: fp.count }; });
+}
+/* One assessment: every student with mark, rounded % and position */
+function assessEntries(a, cid) {
+  const ids = (cid ? [cid] : a.classIds).filter(x => a.classIds.includes(x));
+  const list = DB.students.filter(s => ids.includes(s.classId)).sort(byName).map(s => { const m = markOf(a, s.id); return { s, m, val: m.st === 'ABS' ? null : rnd(m.pct) }; });
+  const r = rankMap(list.map(e => ({ id: e.s.id, val: e.val })));
+  list.forEach(e => { e.pos = r.map[e.s.id] || null; e.g = gradeOf(e.val); });
+  return list;
+}
+/* Statistics for a list of entries {val, s:{gender}} */
+function statsOf(entries) {
+  const v = entries.map(e => e.val).filter(x => x != null);
+  if (!v.length) return { n: 0, avg: null, max: null, min: null, passC: null, passD: null };
+  return { n: v.length, avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10, max: Math.max(...v), min: Math.min(...v),
+    passC: rnd(v.filter(x => x >= 45).length / v.length * 100), passD: rnd(v.filter(x => x >= 30).length / v.length * 100) };
+}
+function gradeDist(entries) {
+  const d = {}; GRADES.forEach(g => d[g.g] = { M: 0, F: 0, T: 0 });
+  entries.forEach(e => { const g = gradeOf(e.val); if (!g) return; d[g.g].T++; if (e.s.gender === 'F') d[g.g].F++; else d[g.g].M++; });
+  return d;
+}
+
+/* ---------- attendance ---------- */
+/* attended = Present + Late, missed = Absent. Excused lessons are not counted for or against. */
+function attSummary(sid, from, to) {
+  const r = { P: 0, A: 0, L: 0, E: 0 };
+  for (const s of DB.attendance) { if (from && s.date < from) continue; if (to && s.date > to) continue; const m = s.marks[sid]; if (r[m] != null) r[m]++; }
+  r.attended = r.P + r.L; r.missed = r.A; r.total = r.attended + r.A + r.E;
+  const den = r.attended + r.missed; r.pct = den ? rnd(r.attended / den * 100) : null;
+  return r;
+}
+
+/* ---------- topics ---------- */
+/* Collects % scores per topic for one student (from question links, or assessment topic links) */
+function topicPcts(sid, acc) {
+  acc = acc || {}; const st = byId(DB.students, sid);
+  const add = (t, p) => { if (t && byId(DB.topics, t)) (acc[t] = acc[t] || []).push(p); };
+  for (const a of DB.assessments) {
+    if (!a.classIds.includes(st.classId)) continue;
+    const m = markOf(a, sid); if (m.st === 'ABS') continue;
+    if (a.questions && a.questions.length) {
+      const q = a.qm && a.qm[sid];
+      a.questions.forEach((qq, i) => { if (!qq.topicId || !qq.max) return; if (m.st === 'NS') add(qq.topicId, 0); else if (q) add(qq.topicId, (+q[i] || 0) / qq.max * 100); });
+    } else (a.topicIds || []).forEach(t => add(t, m.pct));
+  }
+  return acc;
+}
+function topicAverages(studentIds) {
+  const acc = {}; studentIds.forEach(id => topicPcts(id, acc));
+  return Object.keys(acc).map(t => ({ topic: byId(DB.topics, t), n: acc[t].length, avg: rnd(acc[t].reduce((a, b) => a + b, 0) / acc[t].length) })).sort((a, b) => a.avg - b.avg);
+}
+function weakTopics(sid) { return topicAverages([sid]).filter(x => x.avg < 45).map(x => x.topic.title); }
+function currentWeek() {
+  const ts = DB.settings.termStart; if (!ts) return null;
+  const diff = Math.round((new Date(today() + 'T12:00:00') - new Date(mondayOf(ts) + 'T12:00:00')) / 864e5);
+  return diff < 0 ? 0 : Math.floor(diff / 7) + 1;
+}
+/* Coverage for a class. "due" = topics planned for weeks before the current week */
+function coverageOf(cid) {
+  const c = byId(DB.classes, cid), ts = DB.topics.filter(t => t.form == c.form), cov = DB.coverage[cid] || {}, wk = currentWeek();
+  const isDone = t => cov[t.id] && cov[t.id].status === 'C';
+  const done = ts.filter(isDone).length, due = wk == null ? null : ts.filter(t => t.week && t.week < wk);
+  const dueDone = due ? due.filter(isDone).length : null;
+  return { total: ts.length, done, pct: ts.length ? rnd(done / ts.length * 100) : 0, due: due ? due.length : null, dueDone, behind: due ? dueDone < due.length : false, week: wk };
+}
+
+/* ---------- messages ---------- */
+function fillTemplate(text, ctx) { return String(text || '').replace(/\{(\w+)\}/g, (m, k) => (ctx[k] == null ? m : ctx[k])).replace(/\s+/g, ' ').trim(); }
+function msgContext(sid, o) {
+  o = o || {}; const st = byId(DB.students, sid), c = byId(DB.classes, st.classId), s = DB.settings, at = attSummary(sid);
+  const x = { jina_mwanafunzi: st.name, jina_mzazi: st.parent || T('Mzazi/Mlezi', 'Parent/Guardian'), kidato: classLabel(c), somo: T(s.subjectSw, s.subjectEn),
+    mahudhurio: at.pct == null ? '-' : at.pct + '%', tarehe: fmtDate(o.date || today()), mwalimu: s.teacher, shule: s.school, ujumbe: o.free || '', tathmini: '', alama: '-', gredi: '-', nafasi: '-', jumla: '-' };
+  const a = o.aid && byId(DB.assessments, o.aid);
+  if (a) {
+    const en = assessEntries(a, st.classId), me = en.find(e => e.s.id === sid);
+    x.tathmini = a.title; x.jumla = en.filter(e => e.val != null).length;
+    if (me && me.val != null) { x.alama = fmtNum(me.m.raw) + '/' + a.max + ' (' + me.val + '%)'; x.gredi = me.g.g; x.nafasi = me.pos; }
+  } else {
+    const tm = termMark(sid), cp = classPositions(st.classId); x.jumla = cp.count;
+    if (tm.mark != null) { x.alama = tm.mark + '%'; x.gredi = gradeOf(tm.mark).g; x.nafasi = cp.map[sid]; }
+  }
+  return x;
+}
+/* Suggested teacher comment for the student report */
+function autoComment(sid) {
+  const tm = termMark(sid), g = gradeOf(tm.mark), at = attSummary(sid), wk = weakTopics(sid);
+  if (!g) return T('Hajafanya tathmini za kutosha muhula huu.', 'Not enough assessments done this term.');
+  const base = {
+    A: T('Hongera! Ana maendeleo bora sana katika somo hili. Aendelee na bidii hiyo.', 'Congratulations! Excellent progress in this subject. Keep up the effort.'),
+    B: T('Ana maendeleo mazuri sana. Akiongeza bidii kidogo atafikia gredi A.', 'Very good progress. With a little more effort he/she can reach grade A.'),
+    C: T('Ana maendeleo mazuri. Aongeze bidii na kufanya mazoezi zaidi ili apande gredi.', 'Good progress. More effort and practice are needed to move up a grade.'),
+    D: T('Maendeleo yake yanaridhisha, lakini anahitaji kuongeza juhudi na kufanya mazoezi ya ziada.', 'Satisfactory progress, but much more effort and extra practice are needed.'),
+    F: T('Maendeleo yake ni hafifu. Anahitaji msaada wa karibu wa mwalimu na mzazi, na kujisomea zaidi.', 'Weak progress. Close support from teacher and parent and more private study are needed.')
+  }[g.g];
+  let t = base;
+  if (at.pct != null && at.pct < 75) t += ' ' + T('Mahudhurio yake ni ' + at.pct + '%; ahudhurie vipindi vyote bila kukosa.', 'Attendance is ' + at.pct + '%; he/she must attend all lessons.');
+  if (wk.length) t += ' ' + T('Aongeze bidii katika mada: ', 'Needs more work on: ') + wk.slice(0, 4).join(', ') + '.';
+  return t;
+}
+
+/* =====================================================================
+   SECTION B: SCREEN HELPERS (storage, navigation, modal, charts, print)
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const UI = { view: 'dash' };
+const VIEWS = {};
+const NAV = [['dash', '🏠', 'Dashboard'], ['students', '👥', 'Students'], ['att', '✅', 'Attendance'], ['assess', '📝', 'Assessments'], ['results', '📊', 'Results'],
+  ['topics', '📚', 'Topics'], ['reports', '🖨️', 'Reports'], ['msgs', '💬', 'Messages'], ['settings', '⚙️', 'Settings']];
+const NAVOF = { profile: 'students', marks: 'assess' };
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY); if (!raw) return blankDB();
+    const d = JSON.parse(raw), b = blankDB();
+    for (const k in b) if (d[k] == null) d[k] = b[k];
+    for (const k in b.settings) if (d.settings[k] == null) d.settings[k] = b.settings[k];
+    return d;
+  } catch (e) { console.error(e); return blankDB(); }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); }
+  catch (e) { console.error(e); toast('⚠ Could not save (storage full?). Export a backup now.'); }
+}
+function go(view, params) { Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
+function render() {
+  const v = UI.view, cur = NAVOF[v] || v, s = DB.settings;
+  $('#nav').innerHTML = NAV.map(n => `<button class="${cur === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span class="ic">${n[1]}</span>${n[2]}</button>`).join('');
+  $('#sub').textContent = `${s.subjectEn} • Muhula ${s.term} ${s.year}`;
+  try { VIEWS[v](); } catch (e) { console.error(e); $('#main').innerHTML = `<div class="card">Sorry, this page could not be shown: ${esc(e.message)}</div>`; }
+}
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+function modal(title, html, onOk, okLabel) {
+  $('#mt').textContent = title; $('#mb').innerHTML = html; $('#mok').textContent = okLabel || 'Save';
+  $('#mok').onclick = () => { if (onOk() !== false) closeModal(); };
+  $('#modal').classList.remove('hid');
+}
+function closeModal() { $('#modal').classList.add('hid'); $('#mb').innerHTML = ''; }
+const val = id => { const e = $('#' + id); return e ? String(e.value).trim() : ''; };
+function tabs(key, items) { return `<div class="tabs">${items.map(([k, l]) => `<button class="${UI[key] === k ? 'on' : ''}" onclick="UI.${key}='${k}';render()">${l}</button>`).join('')}</div>`; }
+function classOpts(sel, allLabel) { return (allLabel ? `<option value="">${allLabel}</option>` : '') + DB.classes.map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join(''); }
+function gb(g) { return g ? `<span class="g g${g.g}">${g.g}</span>` : '-'; }
+function needClass() { return `<div class="card"><p>Add a class first.</p><button class="btn pri" onclick="classForm()">+ Add class</button> <button class="btn sec" onclick="loadDemo()">Load demo data</button></div>`; }
+function validClass(id) { return id && byId(DB.classes, id) ? id : (DB.classes[0] ? DB.classes[0].id : ''); }
+
+/* ---------- downloads / CSV / print ---------- */
+function download(name, text, mime) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime || 'text/plain' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+/* Export every table inside an element to one CSV file (opens in Excel / Google Sheets) */
+function exportCSV(sel, name) {
+  const root = $(sel); if (!root) return; const rows = [];
+  root.querySelectorAll('table').forEach(t => {
+    if (t.classList.contains('rw')) return;
+    t.querySelectorAll('tr').forEach(tr => rows.push([...tr.children].map(td => '"' + (td.innerText || td.textContent || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"').join(',')));
+    rows.push('');
+  });
+  if (!rows.length) return toast('No table to export');
+  download((name || 'export') + '-' + today() + '.csv', '﻿' + rows.join('\r\n'), 'text/csv');
+}
+/* Print / Save as PDF through the browser's own print dialog (works offline) */
+function doPrint(html, landscape) {
+  $('#pgStyle').textContent = `@page{size:A4 ${landscape ? 'landscape' : 'portrait'};margin:12mm 11mm 15mm;@bottom-center{content:"${T('Ukurasa', 'Page')} " counter(page) " / " counter(pages);font-size:9pt}}`;
+  $('#printArea').innerHTML = html;
+  setTimeout(() => window.print(), 200);
+}
+
+/* ---------- SVG charts (no libraries) ---------- */
+function vbar(items, max, unit) {
+  unit = unit || ''; const W = Math.max(300, items.length * 64), H = 170, bw = W / items.length;
+  max = max || Math.max(1, ...items.map(i => i.value || 0));
+  return `<svg class="ch" viewBox="0 0 ${W} ${H + 26}" style="max-width:${Math.round(W * 1.5)}px">` + items.map((it, i) => {
+    const h = Math.max(0, (it.value || 0) / max * (H - 24)), cx = i * bw + bw / 2;
+    return `<rect x="${cx - bw * .3}" y="${H - h}" width="${bw * .6}" height="${h}" fill="${it.color || '#0e6b55'}" rx="3"/><text x="${cx}" y="${H - h - 5}" text-anchor="middle" font-size="12" font-weight="bold">${it.value == null ? '-' : it.value + unit}</text><text x="${cx}" y="${H + 17}" text-anchor="middle" font-size="12">${esc(it.label)}</text>`;
+  }).join('') + `<line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="#777"/></svg>`;
+}
+function hbar(items, max, unit) {
+  max = max || 100; unit = unit == null ? '%' : unit; const rh = 26, W = 540, lw = 200, bwMax = W - lw - 50;
+  return `<svg class="ch" viewBox="0 0 ${W} ${items.length * rh + 4}" style="max-width:700px">` + items.map((it, i) => {
+    const w = (it.value || 0) / max * bwMax, y = i * rh + 4, lb = it.label.length > 30 ? it.label.slice(0, 29) + '…' : it.label;
+    return `<text x="${lw - 6}" y="${y + 14}" text-anchor="end" font-size="12">${esc(lb)}</text><rect x="${lw}" y="${y}" width="${w}" height="${rh - 8}" fill="${it.color || '#0e6b55'}" rx="3"/><text x="${lw + w + 5}" y="${y + 14}" font-size="12" font-weight="bold">${it.value}${unit}</text>`;
+  }).join('') + '</svg>';
+}
+const pctCol = p => (p == null ? '#999' : GCOL[gradeOf(p).g]);
+
+/* ---------- analysis blocks (shared by Results screens and printed reports) ---------- */
+function statsHTML(en) {
+  const s = statsOf(en), d = v => (v == null ? '-' : v);
+  return `<table class="tbl rt"><tr><th>${T('Waliofanya', 'Sat')}</th><th>${T('Wastani', 'Average')}</th><th>${T('Juu', 'Highest')}</th><th>${T('Chini', 'Lowest')}</th><th>${T('Ufaulu A–C', 'Pass (C and above)')}</th><th>${T('Ufaulu A–D', 'Pass (D and above)')}</th></tr>
+  <tr><td class="c">${s.n} / ${en.length}</td><td class="c">${d(s.avg)}%</td><td class="c">${d(s.max)}%</td><td class="c">${d(s.min)}%</td><td class="c">${d(s.passC)}%</td><td class="c">${d(s.passD)}%</td></tr></table>`;
+}
+function distHTML(en) {
+  const d = gradeDist(en);
+  return `<table class="tbl rt"><tr><th>${T('Gredi', 'Grade')}</th><th>${T('Alama', 'Range')}</th><th>${T('Wavulana', 'Boys')}</th><th>${T('Wasichana', 'Girls')}</th><th>${T('Jumla', 'Total')}</th></tr>` +
+    GRADES.map(g => `<tr><td class="c"><b>${g.g}</b></td><td class="c">${g.min}–${g.max}</td><td class="c">${d[g.g].M}</td><td class="c">${d[g.g].F}</td><td class="c"><b>${d[g.g].T}</b></td></tr>`).join('') + '</table>' +
+    vbar(GRADES.map(g => ({ label: g.g, value: d[g.g].T, color: GCOL[g.g] })));
+}
+function topHTML(en, n) {
+  const l = en.filter(e => e.val != null).sort((a, b) => b.val - a.val).slice(0, n);
+  return `<table class="tbl rt"><tr><th>#</th><th>${T('Jina', 'Name')}</th><th>${T('Alama', 'Mark')}</th><th>${T('Gredi', 'Grade')}</th></tr>` +
+    (l.map(e => `<tr><td class="c">${e.pos || e.posC || ''}</td><td>${esc(e.s.name)}</td><td class="c">${e.val}%</td><td class="c">${gradeOf(e.val).g}</td></tr>`).join('') || `<tr><td colspan="4">-</td></tr>`) + '</table>';
+}
+function helpHTML(en) {
+  const l = en.filter(e => e.val != null && e.val < 45).sort((a, b) => a.val - b.val);
+  return `<table class="tbl rt"><tr><th>${T('Jina', 'Name')}</th><th>${T('Alama', 'Mark')}</th><th>${T('Gredi', 'Grade')}</th><th>${T('Mada dhaifu', 'Weak topics')}</th></tr>` +
+    (l.map(e => `<tr><td>${esc(e.s.name)}</td><td class="c">${e.val}%</td><td class="c">${gradeOf(e.val).g}</td><td class="wrapc">${esc(weakTopics(e.s.id).join(', ') || '-')}</td></tr>`).join('') || `<tr><td colspan="4">${T('Hakuna', 'None')}</td></tr>`) + '</table>';
+}
+function topicHTML(studentIds) {
+  const l = topicAverages(studentIds);
+  if (!l.length) return `<p class="mu">${T('Hakuna tathmini zilizounganishwa na mada.', 'No assessments are linked to topics yet.')}</p>`;
+  return hbar(l.map(x => ({ label: x.topic.title, value: x.avg, color: pctCol(x.avg) }))) +
+    `<table class="tbl rt"><tr><th>${T('Mada', 'Topic')}</th><th>${T('Wastani', 'Average')}</th><th>${T('Gredi', 'Grade')}</th></tr>` + l.map(x => `<tr><td class="wrapc">${esc(x.topic.title)}</td><td class="c ${x.avg < 45 ? 'lowp red' : ''}">${x.avg}%</td><td class="c">${gradeOf(x.avg).g}</td></tr>`).join('') + '</table>';
+}
+
+/* =====================================================================
+   SECTION C: DASHBOARD
+   ===================================================================== */
+function hasData() { return DB.classes.length || DB.students.length || DB.assessments.length; }
+function weekAttRate() {
+  const from = mondayOf(today()); let a = 0, n = 0;
+  DB.attendance.filter(s => s.date >= from).forEach(s => Object.values(s.marks).forEach(m => { if (m === 'P' || m === 'L') { a++; n++; } else if (m === 'A') n++; }));
+  return n ? rnd(a / n * 100) : null;
+}
+function classAvg(cid) { const v = studentsOf(cid).map(s => termMark(s.id).mark).filter(x => x != null); return v.length ? rnd(v.reduce((a, b) => a + b, 0) / v.length) : null; }
+function backupAge() { return DB.lastBackup ? Math.floor((Date.now() - new Date(DB.lastBackup)) / 864e5) : null; }
+
+VIEWS.dash = function () {
+  const td = today(), dow = new Date(td + 'T12:00:00').getDay();
+  if (!hasData()) {
+    $('#main').innerHTML = `<h2>Welcome 👋</h2><div class="card"><p>Start in <b>Settings</b> (your name, school, subject, term), then add your classes and students.</p>
+    <p class="mu">Want to look around first? Load the demo data — you can clear it afterwards.</p>
+    <div class="row wrap"><button class="btn pri" onclick="go('settings')">Open Settings</button><button class="btn sec" onclick="classForm()">+ Add class</button><button class="btn acc" onclick="loadDemo()">Load demo data</button></div></div>`; return;
+  }
+  const todays = DB.classes.filter(c => (c.days || []).includes(dow));
+  const allT = DB.students.map(s => ({ s, tm: termMark(s.id), at: attSummary(s.id) }));
+  const lowAtt = allT.filter(x => x.at.pct != null && x.at.pct < 75).length;
+  const fail = allT.filter(x => x.tm.mark != null && x.tm.mark < 30).length, weak = allT.filter(x => x.tm.mark != null && x.tm.mark >= 30 && x.tm.mark < 45).length;
+  const covs = DB.classes.map(c => ({ c, v: coverageOf(c.id) })), behind = covs.filter(x => x.v.behind);
+  const wAtt = weekAttRate(), ba = backupAge(), wsum = DB.settings.categories.reduce((a, c) => a + (+c.weight || 0), 0);
+  const covAll = covs.length ? rnd(covs.reduce((a, x) => a + x.v.pct, 0) / covs.length) : 0;
+  let al = '';
+  if (ba == null || ba >= 7) al += `<div class="alert bad" onclick="exportBackup()">💾 ${ba == null ? 'No backup has been made yet' : 'Last backup was ' + ba + ' days ago'} — tap to back up now</div>`;
+  if (wsum !== 100) al += `<div class="alert bad" onclick="go('settings')">⚖ Category weights total ${wsum}% (should be 100%)</div>`;
+  if (lowAtt) al += `<div class="alert" onclick="go('att',{at:'rep'})">🚸 ${lowAtt} student(s) below 75% attendance</div>`;
+  if (fail || weak) al += `<div class="alert" onclick="go('reports',{rtype:'help'})">📉 ${fail} student(s) with F and ${weak} with D need help</div>`;
+  behind.forEach(x => al += `<div class="alert" onclick="go('topics',{tt:'cov',tc:'${x.c.id}'})">⏳ ${esc(x.c.name)} is behind schedule (${x.v.dueDone}/${x.v.due} planned topics completed)</div>`);
+  const recent = DB.assessments.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+  $('#main').innerHTML = `<h2>Dashboard</h2>
+  <div class="stats"><div class="stat"><b>${DB.students.length}</b><span>Students in ${DB.classes.length} class(es)</span></div>
+   <div class="stat"><b>${wAtt == null ? '-' : wAtt + '%'}</b><span>Attendance this week</span></div>
+   <div class="stat"><b>${covAll}%</b><span>Topics completed${currentWeek() != null ? ' • week ' + currentWeek() : ''}</span></div>
+   <div class="stat"><b>${DB.assessments.length}</b><span>Assessments this term</span></div></div>
+  <div class="card"><h3>Shortcuts</h3><div class="short">
+   <button class="btn pri" onclick="go('att',{at:'take'})">✅ Take Attendance</button><button class="btn pri" onclick="go('assess');assessForm()">📝 New Assessment</button>
+   <button class="btn sec" onclick="go('assess')">✏️ Enter Marks</button><button class="btn sec" onclick="go('reports')">🖨️ Print Reports</button>
+   <button class="btn sec" onclick="go('msgs')">💬 Send Messages</button><button class="btn acc" onclick="exportBackup()">💾 Backup Now</button></div></div>
+  ${al ? `<div class="card"><h3>Alerts</h3>${al}</div>` : ''}
+  <div class="card"><h3>Today's classes <span class="mu">${fmtDate(td)}</span></h3>${todays.length ? todays.map(c => {
+    const done = DB.attendance.some(s => s.classId === c.id && s.date === td);
+    return `<div class="li"><div class="grow"><b>${esc(c.name)}</b><br><small>${studentsOf(c.id).length} students • ${done ? 'attendance taken ✓' : 'attendance not taken'}</small></div><button class="btn sm pri" onclick="go('att',{at:'take',acid:'${c.id}',adate:'${td}'})">Attendance</button></div>`;
+  }).join('') : '<p class="mu">No classes set for today. Set teaching days for each class under Students → class → Edit.</p>'}</div>
+  <div class="card"><h3>My classes</h3><div class="tw"><table class="tbl"><tr><th>Class</th><th>Students</th><th>Avg term mark</th><th>Topics done</th></tr>
+   ${covs.map(x => { const a = classAvg(x.c.id); return `<tr><td><b>${esc(x.c.name)}</b></td><td>${studentsOf(x.c.id).length}</td><td>${a == null ? '-' : a + '% ' + gb(gradeOf(a))}</td><td>${x.v.done}/${x.v.total} (${x.v.pct}%)${x.v.behind ? ' <span class="red">behind</span>' : ''}</td></tr>`; }).join('')}</table></div></div>
+  <div class="card"><h3>Recent assessments</h3>${recent.map(a => `<div class="li tap" onclick="go('marks',{aid:'${a.id}'})"><div class="grow"><b>${esc(a.title)}</b><br><small>${esc(catName(a.catId))} • ${fmtDate(a.date)} • ${a.classIds.map(i => esc((byId(DB.classes, i) || {}).name || '')).join(', ')}</small></div><span class="mu">/${a.max}</span></div>`).join('') || '<p class="mu">None yet.</p>'}</div>`;
+};
+
+/* =====================================================================
+   SECTION D: CLASSES & STUDENTS
+   ===================================================================== */
+const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat']];
+VIEWS.students = function () {
+  const cf = UI.cf && byId(DB.classes, UI.cf) ? UI.cf : ''; UI.cf = cf; const c = byId(DB.classes, cf);
+  $('#main').innerHTML = `<h2>Classes &amp; Students</h2>
+  <div class="tabs"><button class="${cf ? '' : 'on'}" onclick="UI.cf='';render()">All (${DB.students.length})</button>${DB.classes.map(x => `<button class="${cf === x.id ? 'on' : ''}" onclick="UI.cf='${x.id}';render()">${esc(x.name)} (${studentsOf(x.id).length})</button>`).join('')}<button onclick="classForm()">+ Class</button></div>
+  ${c ? `<div class="row wrap"><span class="mu">Form ${c.form} • teaching days: ${(c.days || []).map(d => DAYS.find(x => x[0] === d)[1]).join(', ') || 'not set'}</span><button class="btn sm sec" onclick="classForm('${c.id}')">Edit class</button><button class="btn sm dan" onclick="classDel('${c.id}')">Delete class</button></div>` : ''}
+  <input type="search" placeholder="Search name or admission number" value="${esc(UI.q || '')}" oninput="UI.q=this.value;stuList()">
+  <div class="row wrap"><button class="btn pri" onclick="stuForm()">+ Student</button><button class="btn sec" onclick="bulkForm()">Bulk add (paste names)</button><button class="btn sm" onclick="exportCSV('#stuCsv','students')">CSV</button></div>
+  <div id="stuList"></div>`;
+  stuList();
+};
+function stuList() {
+  const q = (UI.q || '').toLowerCase().trim();
+  const l = DB.students.filter(s => (!UI.cf || s.classId === UI.cf) && (!q || s.name.toLowerCase().includes(q) || String(s.adm || '').toLowerCase().includes(q))).sort(byName);
+  $('#stuList').innerHTML = (l.map(s => `<div class="li tap" onclick="go('profile',{sid:'${s.id}'})"><div class="grow"><b>${esc(s.name)}</b><br><small>${esc((byId(DB.classes, s.classId) || {}).name || '?')} • ${esc(s.adm || 'no adm. no.')} • ${s.gender || '-'} • ${s.phone ? '📞 ' + esc(s.phone) : '<span class="red">no phone</span>'}</small></div><span>›</span></div>`).join('') || '<p class="mu">No students found.</p>') +
+    `<div id="stuCsv" class="hid"><table><tr><th>Name</th><th>Admission No</th><th>Gender</th><th>Class</th><th>Parent</th><th>Phone</th></tr>${l.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.adm)}</td><td>${s.gender}</td><td>${esc((byId(DB.classes, s.classId) || {}).name)}</td><td>${esc(s.parent)}</td><td>${esc(s.phone)}</td></tr>`).join('')}</table></div>`;
+}
+function classForm(id) {
+  const c = id ? byId(DB.classes, id) : { name: '', form: 1, days: [] };
+  modal(id ? 'Edit class' : 'Add class', `<label>Class / stream name<input id="f_cn" value="${esc(c.name)}" placeholder="e.g. Form 2A"></label>
+   <label>Form<select id="f_cf">${[1, 2, 3, 4].map(f => `<option ${c.form == f ? 'selected' : ''}>${f}</option>`).join('')}</select></label>
+   <label>Days I teach this class</label><div>${DAYS.map(d => `<label class="chk"><input type="checkbox" class="f_cd" value="${d[0]}" ${(c.days || []).includes(d[0]) ? 'checked' : ''}>${d[1]}</label>`).join('')}</div>`, () => {
+    const name = val('f_cn'); if (!name) { toast('Enter a class name'); return false; }
+    const m = name.match(/[1-4]/); c.name = name; c.form = id ? +val('f_cf') : (m && val('f_cf') === '1' ? +m[0] : +val('f_cf'));
+    c.days = [...document.querySelectorAll('.f_cd')].filter(x => x.checked).map(x => +x.value);
+    if (!id) { c.id = uid(); DB.classes.push(c); UI.cf = c.id; }
+    save(); render();
+  });
+}
+function classDel(id) {
+  if (studentsOf(id).length) return toast('Move or delete the students in this class first');
+  if (!confirm('Delete this class and its attendance records?')) return;
+  DB.classes = DB.classes.filter(c => c.id !== id); DB.attendance = DB.attendance.filter(s => s.classId !== id); DB.lessons = DB.lessons.filter(l => l.classId !== id);
+  DB.assessments.forEach(a => a.classIds = a.classIds.filter(x => x !== id)); delete DB.coverage[id]; UI.cf = ''; save(); render();
+}
+function stuForm(id) {
+  const s = id ? byId(DB.students, id) : { name: '', adm: '', gender: 'M', classId: UI.cf || (DB.classes[0] || {}).id, parent: '', phone: '' };
+  if (!DB.classes.length) return classForm();
+  modal(id ? 'Edit student' : 'Add student', `<label>Full name<input id="f_n" value="${esc(s.name)}"></label>
+   <div class="grid2"><label>Admission number<input id="f_a" value="${esc(s.adm)}"></label><label>Gender<select id="f_g"><option value="M" ${s.gender === 'M' ? 'selected' : ''}>Male</option><option value="F" ${s.gender === 'F' ? 'selected' : ''}>Female</option></select></label></div>
+   <label>Class / stream ${id ? '(change to move the student)' : ''}<select id="f_c">${classOpts(s.classId)}</select></label>
+   <label>Parent / guardian name<input id="f_p" value="${esc(s.parent)}"></label>
+   <label>Parent phone (e.g. 0712345678)<input id="f_ph" type="tel" value="${esc(s.phone)}"></label>`, () => {
+    const name = val('f_n'); if (!name) { toast('Enter the student name'); return false; }
+    const ph = val('f_ph'); if (ph && !normPhone(ph) && !confirm('This phone number does not look like a Tanzanian mobile number (07XXXXXXXX). Save anyway?')) return false;
+    Object.assign(s, { name, adm: val('f_a'), gender: val('f_g'), classId: val('f_c'), parent: val('f_p'), phone: ph });
+    if (!id) { s.id = uid(); s.notes = []; DB.students.push(s); }
+    save(); render();
+  });
+}
+function bulkForm() {
+  if (!DB.classes.length) return classForm();
+  modal('Bulk add students', `<label>Class<select id="f_c">${classOpts(UI.cf)}</select></label>
+   <label>Gender for this batch<select id="f_g"><option value="M">Male</option><option value="F">Female</option></select></label>
+   <label>Paste names, one per line. Optional: <b>Name, Phone</b><textarea id="f_t" style="min-height:200px" placeholder="Juma Hamisi, 0712345678&#10;Neema Joseph"></textarea></label>`, () => {
+    let n = 0; val('f_t').split(/\r?\n/).forEach(line => {
+      const p = line.split(/[,;\t]/).map(x => x.trim()); if (!p[0]) return;
+      DB.students.push({ id: uid(), name: p[0], adm: '', gender: val('f_g'), classId: val('f_c'), parent: '', phone: p[1] || '', notes: [] }); n++;
+    });
+    save(); render(); toast(n + ' student(s) added');
+  }, 'Add students');
+}
+function stuDel(id) {
+  if (!confirm('Delete this student with all marks and attendance? This cannot be undone.')) return;
+  DB.students = DB.students.filter(s => s.id !== id);
+  DB.assessments.forEach(a => { delete a.marks[id]; if (a.qm) delete a.qm[id]; }); DB.attendance.forEach(s => delete s.marks[id]); delete DB.comments[id];
+  save(); go('students');
+}
+
+/* ---------- student profile ---------- */
+VIEWS.profile = function () {
+  const s = byId(DB.students, UI.sid); if (!s) return go('students');
+  const c = byId(DB.classes, s.classId), row = termTable(c.id).find(x => x.s.id === s.id), at = attSummary(s.id), wk = weakTopics(s.id);
+  const msgs = DB.messages.filter(m => m.sid === s.id).slice(-10).reverse();
+  $('#main').innerHTML = `<div class="row"><button class="btn sm" onclick="go('students')">‹ Back</button></div>
+  <div class="card"><h2 style="margin:0">${esc(s.name)}</h2><p class="mu">${esc(c.name)} • Adm: ${esc(s.adm || '-')} • ${s.gender === 'F' ? 'Female' : 'Male'}<br>Parent: ${esc(s.parent || '-')} • ${s.phone ? esc(s.phone) + (normPhone(s.phone) ? '' : ' <span class="red">(invalid number)</span>') : '<span class="red">no phone</span>'}</p>
+   <div class="row wrap"><button class="btn sm sec" onclick="stuForm('${s.id}')">Edit / move</button><button class="btn sm pri" onclick="msgOne('${s.id}')">💬 Message parent</button><button class="btn sm sec" onclick="doPrint(repStudents(['${s.id}']))">🖨️ Report (PDF)</button><button class="btn sm dan" onclick="stuDel('${s.id}')">Delete</button></div></div>
+  <div class="stats"><div class="stat"><b>${row.val == null ? '-' : row.val + (row.tm.star ? '*' : '')}</b><span>Term mark ${gb(row.g)} ${row.g ? row.g.sw : ''}</span></div>
+   <div class="stat"><b>${row.posC || '-'}<small style="font-size:14px"> / ${row.nC}</small></b><span>Position in class</span></div>
+   <div class="stat"><b>${row.posF || '-'}<small style="font-size:14px"> / ${row.nF}</small></b><span>Position in Form ${c.form} (all my classes)</span></div>
+   <div class="stat"><b class="${at.pct != null && at.pct < 75 ? 'red' : ''}">${at.pct == null ? '-' : at.pct + '%'}</b><span>Attendance: ${at.attended} attended, ${at.missed} missed, ${at.L} late</span></div></div>
+  ${row.tm.star ? '<p class="mu">* A category has no marks yet — the remaining weights were rescaled to 100%.</p>' : ''}
+  <div class="card"><h3>Category averages</h3><div class="tw"><table class="tbl"><tr>${DB.settings.categories.map(k => `<th>${esc(k.name)} (${k.weight}%)</th>`).join('')}</tr><tr>${DB.settings.categories.map(k => `<td>${row.tm.cats[k.id] == null ? '-' : rnd(row.tm.cats[k.id]) + '%'}</td>`).join('')}</tr></table></div></div>
+  <div class="card"><h3>All marks</h3><div class="tw"><table class="tbl"><tr><th>Assessment</th><th>Category</th><th>Date</th><th>Mark</th><th>%</th><th>Grade</th></tr>
+   ${assessmentsOf(c.id).map(a => { const m = markOf(a, s.id); return `<tr><td>${esc(a.title)}</td><td>${esc(catName(a.catId))}</td><td>${fmtDate(a.date)}</td><td>${m.st === 'ABS' ? 'ABS' : m.st === 'NS' ? 'Not submitted' : fmtNum(m.raw) + '/' + a.max}</td><td>${m.st === 'ABS' ? '-' : rnd(m.pct) + '%'}</td><td>${gb(gradeOf(m.pct))}</td></tr>`; }).join('') || '<tr><td colspan="6">No assessments yet</td></tr>'}</table></div></div>
+  <div class="card"><h3>Weak topics</h3><p>${wk.length ? wk.map(esc).join(', ') : '<span class="mu">None found (below 45%).</span>'}</p></div>
+  <div class="card"><h3>Teacher notes</h3>${(s.notes || []).slice().reverse().map(n => `<div class="li"><div class="grow"><small>${fmtDate(n.date)}</small><br>${esc(n.text)}</div><button class="btn sm dan" onclick="noteDel('${s.id}','${n.id}')">✕</button></div>`).join('') || '<p class="mu">No notes.</p>'}
+   <button class="btn sm sec" onclick="noteForm('${s.id}')">+ Add note</button></div>
+  <div class="card"><h3>Messages sent</h3>${msgs.map(m => `<div class="li"><div class="grow"><small>${fmtDate(m.date)} • ${m.method} • ${m.status}</small><br>${esc(m.text)}</div></div>`).join('') || '<p class="mu">None.</p>'}</div>`;
+};
+function noteForm(sid) {
+  modal('Add note', `<label>Date<input type="date" id="f_d" value="${today()}"></label><label>Behaviour / follow-up note<textarea id="f_t"></textarea></label>`, () => {
+    if (!val('f_t')) return false; const s = byId(DB.students, sid); (s.notes = s.notes || []).push({ id: uid(), date: val('f_d'), text: val('f_t') }); save(); render();
+  });
+}
+function noteDel(sid, nid) { if (!confirm('Delete this note?')) return; const s = byId(DB.students, sid); s.notes = s.notes.filter(n => n.id !== nid); save(); render(); }
+
+/* =====================================================================
+   SECTION E: ATTENDANCE
+   ===================================================================== */
+VIEWS.att = function () {
+  UI.at = UI.at || 'take';
+  if (!DB.classes.length) { $('#main').innerHTML = '<h2>Attendance</h2>' + needClass(); return; }
+  $('#main').innerHTML = '<h2>Attendance</h2>' + tabs('at', [['take', 'Take attendance'], ['rep', 'Class report']]) + (UI.at === 'take' ? attTake() : attRep());
+};
+function attSession(create) {
+  let s = DB.attendance.find(x => x.classId === UI.acid && x.date === UI.adate && x.period == UI.aper);
+  if (!s && create) { s = { id: uid(), classId: UI.acid, date: UI.adate, period: +UI.aper, marks: {} }; studentsOf(UI.acid).forEach(st => s.marks[st.id] = 'P'); DB.attendance.push(s); save(); }
+  return s;
+}
+function attTake() {
+  UI.acid = validClass(UI.acid); UI.adate = UI.adate || today(); UI.aper = UI.aper || 1;
+  const s = attSession(false), sts = studentsOf(UI.acid);
+  return `<div class="card"><div class="grid3"><label>Class<select onchange="UI.acid=this.value;render()">${classOpts(UI.acid)}</select></label>
+   <label>Date<input type="date" value="${UI.adate}" onchange="UI.adate=this.value||today();render()"></label>
+   <label>Period<select onchange="UI.aper=+this.value;render()">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(p => `<option ${p == UI.aper ? 'selected' : ''}>${p}</option>`).join('')}</select></label></div>
+   <div class="row wrap"><button class="btn pri" onclick="attAll()">✓ Mark all present</button><button class="btn sec" onclick="lessonForm(null,{classId:UI.acid,date:UI.adate,period:UI.aper})">+ Log this lesson</button>${s ? `<button class="btn sm dan" onclick="attDel()">Delete this register</button>` : ''}</div>
+   <p class="mu">${s ? 'Saved ✓ — tap to change. ' : 'Not saved yet: everyone is Present by default. Tap a status or “Mark all present” to save. '}P = Present, A = Absent, L = Late, E = Excused</p><p id="attCount" class="mu">${attCountText(s)}</p></div>` +
+    (sts.map(st => `<div class="li" id="ar_${st.id}">${attRow(st, s)}</div>`).join('') || '<p class="mu">No students in this class.</p>');
+}
+function attCountText(s) { if (!s) return ''; const c = { P: 0, A: 0, L: 0, E: 0 }; Object.values(s.marks).forEach(m => c[m]++); return `<b>Present ${c.P} • Absent ${c.A} • Late ${c.L} • Excused ${c.E}</b>`; }
+function attRow(st, s) {
+  const v = s ? (s.marks[st.id] || 'P') : 'P';
+  return `<div class="grow"><b>${esc(st.name)}</b></div><div class="ab">${['P', 'A', 'L', 'E'].map(k => `<button class="${v === k ? 'on' + k : ''}" onclick="setAtt('${st.id}','${k}')">${k}</button>`).join('')}</div>${v === 'A' && s ? `<button class="btn sm sec" onclick="msgAbsent('${st.id}','${s.date}')">✉ Message parent</button>` : ''}`;
+}
+function setAtt(sid, k) {
+  const fresh = !attSession(false), s = attSession(true); s.marks[sid] = k; save();
+  if (fresh) return render();
+  $('#ar_' + sid).innerHTML = attRow(byId(DB.students, sid), s); $('#attCount').innerHTML = attCountText(s);
+}
+function attAll() { const s = attSession(true); studentsOf(UI.acid).forEach(st => s.marks[st.id] = 'P'); save(); render(); toast('All marked present'); }
+function attDel() { if (!confirm('Delete the attendance for this class, date and period?')) return; const s = attSession(false); DB.attendance = DB.attendance.filter(x => x !== s); save(); render(); }
+function attRep() {
+  UI.rcid = validClass(UI.rcid); UI.rfrom = UI.rfrom || DB.settings.termStart || addDays(today(), -30); UI.rto = UI.rto || today();
+  const n = DB.attendance.filter(s => s.classId === UI.rcid && s.date >= UI.rfrom && s.date <= UI.rto).length;
+  return `<div class="card"><div class="grid3"><label>Class<select onchange="UI.rcid=this.value;render()">${classOpts(UI.rcid)}</select></label>
+   <label>From<input type="date" value="${UI.rfrom}" onchange="UI.rfrom=this.value;render()"></label><label>To<input type="date" value="${UI.rto}" onchange="UI.rto=this.value;render()"></label></div>
+   <div class="row wrap"><button class="btn pri" onclick="doPrint(repAttendance(UI.rcid,UI.rfrom,UI.rto),true)">🖨️ Print / Save as PDF</button><button class="btn" onclick="exportCSV('#attTbl','attendance')">CSV</button></div>
+   <p class="mu">${n} lesson(s) recorded in this period. Students below 75% are in red.</p></div>
+  <div class="tw" id="attTbl"><table class="tbl"><tr><th>Student</th><th>Attended</th><th>Missed</th><th>Late</th><th>Excused</th><th>%</th></tr>
+  ${studentsOf(UI.rcid).map(st => { const a = attSummary(st.id, UI.rfrom, UI.rto), low = a.pct != null && a.pct < 75; return `<tr class="${low ? 'low' : ''}"><td><a href="#" onclick="go('profile',{sid:'${st.id}'});return false">${esc(st.name)}</a></td><td>${a.attended}</td><td>${a.missed}</td><td>${a.L}</td><td>${a.E}</td><td><b>${a.pct == null ? '-' : a.pct + '%'}</b></td></tr>`; }).join('')}</table></div>`;
+}
+
+/* =====================================================================
+   SECTION F: ASSESSMENTS + MARKS ENTRY
+   ===================================================================== */
+function topicOpts(sel) {
+  return '<option value="">— no topic —</option>' + [1, 2, 3, 4].map(f => { const l = DB.topics.filter(t => t.form == f).sort((a, b) => a.order - b.order); return l.length ? `<optgroup label="Form ${f}">${l.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}</optgroup>` : ''; }).join('');
+}
+VIEWS.assess = function () {
+  if (!DB.classes.length) { $('#main').innerHTML = '<h2>Assessments</h2>' + needClass(); return; }
+  const cf = UI.af || '', l = DB.assessments.filter(a => !cf || a.classIds.includes(cf)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  $('#main').innerHTML = `<h2>Assessments</h2><div class="row wrap"><button class="btn pri" onclick="assessForm()">+ New assessment</button><select style="max-width:200px;margin:0" onchange="UI.af=this.value;render()">${classOpts(cf, 'All classes')}</select></div>` +
+    (l.map(a => {
+      const sts = DB.students.filter(s => a.classIds.includes(s.classId)), done = sts.filter(s => markOf(a, s.id).st !== 'ABS').length;
+      return `<div class="card"><b>${esc(a.title)}</b> <span class="mu">/${a.max}${a.questions && a.questions.length ? ' • ' + a.questions.length + ' questions' : ''}</span><br><small class="mu">${esc(catName(a.catId))} • ${fmtDate(a.date)} • ${a.classIds.map(i => esc((byId(DB.classes, i) || {}).name || '')).join(', ')} • marks entered: ${done}/${sts.length}</small>
+      ${(a.topicIds || []).length ? `<br><small class="mu">Topics: ${a.topicIds.map(t => esc((byId(DB.topics, t) || {}).title || '')).filter(Boolean).join(', ')}</small>` : ''}
+      <div class="row wrap"><button class="btn sm pri" onclick="go('marks',{aid:'${a.id}'})">✏️ Enter marks</button><button class="btn sm sec" onclick="go('results',{rt:'ass',raid:'${a.id}'})">📊 Results</button><button class="btn sm" onclick="assessForm('${a.id}')">Edit</button><button class="btn sm dan" onclick="assessDel('${a.id}')">Delete</button></div></div>`;
+    }).join('') || '<p class="mu">No assessments yet.</p>');
+};
+function assessForm(id) {
+  const a = id ? byId(DB.assessments, id) : { title: '', catId: DB.settings.categories[0].id, classIds: UI.af ? [UI.af] : [], date: today(), topicIds: [], max: 100, questions: [] };
+  UI.fq = (a.questions || []).map(q => Object.assign({}, q));
+  modal(id ? 'Edit assessment' : 'New assessment', `<label>Title<input id="f_t" value="${esc(a.title)}" placeholder="e.g. Quiz 1"></label>
+   <div class="grid2"><label>Category<select id="f_k">${DB.settings.categories.map(c => `<option value="${c.id}" ${c.id === a.catId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label><label>Date<input type="date" id="f_d" value="${a.date}"></label></div>
+   <label>Class(es)</label><div>${DB.classes.map(c => `<label class="chk"><input type="checkbox" class="f_c" value="${c.id}" ${a.classIds.includes(c.id) ? 'checked' : ''}>${esc(c.name)}</label>`).join('')}</div>
+   <label>Maximum marks<input id="f_m" type="number" inputmode="decimal" min="1" value="${a.max}"></label>
+   <label>Topic(s) covered</label><div class="scroll">${DB.topics.slice().sort((x, y) => x.form - y.form || x.order - y.order).map(t => `<label class="chk" style="display:flex"><input type="checkbox" class="f_tp" value="${t.id}" ${(a.topicIds || []).includes(t.id) ? 'checked' : ''}>F${t.form}: ${esc(t.title)}</label>`).join('') || '<span class="mu">No topics yet — add them under Topics.</span>'}</div>
+   <h4>Question-by-question entry (optional)</h4><p class="mu">Shows which questions/topics students failed. Maximum marks then becomes the total of the questions.</p>
+   <div class="row"><input id="f_qn" type="number" min="0" max="40" placeholder="Number of questions" value="${UI.fq.length || ''}" style="margin:0"><button class="btn sm sec" onclick="qSetup()">Set up</button></div><div id="qrows"></div>`, () => {
+    const title = val('f_t'), classIds = [...document.querySelectorAll('.f_c')].filter(x => x.checked).map(x => x.value);
+    if (!title) { toast('Enter a title'); return false; } if (!classIds.length) { toast('Choose at least one class'); return false; }
+    qRead(); const qs = UI.fq.filter(q => q.max > 0); let max = +val('f_m');
+    if (qs.length) max = qs.reduce((s, q) => s + q.max, 0);
+    if (!(max > 0)) { toast('Enter the maximum marks'); return false; }
+    if (id && (max !== a.max || qs.length !== (a.questions || []).length) && Object.keys(a.marks || {}).length && !confirm('Marks are already entered. Changing the maximum or the questions may make them wrong. Continue?')) return false;
+    if (id && qs.length !== (a.questions || []).length) a.qm = {};
+    Object.assign(a, { title, catId: val('f_k'), date: val('f_d') || today(), classIds, max, topicIds: [...document.querySelectorAll('.f_tp')].filter(x => x.checked).map(x => x.value), questions: qs });
+    if (!id) { a.id = uid(); a.marks = {}; a.qm = {}; DB.assessments.push(a); }
+    save(); render();
+  });
+  qRender();
+}
+function qRead() { document.querySelectorAll('.qr').forEach((r, i) => { UI.fq[i] = { label: r.querySelector('.ql').value.trim() || 'Q' + (i + 1), max: +r.querySelector('.qm').value || 0, topicId: r.querySelector('.qt').value }; }); }
+function qSetup() { qRead(); const n = Math.max(0, Math.min(40, +val('f_qn') || 0)); UI.fq = UI.fq.slice(0, n); while (UI.fq.length < n) UI.fq.push({ label: 'Q' + (UI.fq.length + 1), max: 10, topicId: '' }); qRender(); }
+function qRender() { $('#qrows').innerHTML = UI.fq.map(q => `<div class="row qr"><input class="ql" value="${esc(q.label)}" style="width:64px;margin:0"><input class="qm" type="number" inputmode="decimal" value="${q.max}" title="max" style="width:70px;margin:0"><select class="qt" style="margin:0">${topicOpts(q.topicId)}</select></div>`).join(''); }
+function assessDel(id) { if (!confirm('Delete this assessment and all its marks?')) return; DB.assessments = DB.assessments.filter(a => a.id !== id); save(); render(); }
+
+/* ---------- fast marks entry ---------- */
+VIEWS.marks = function () {
+  const a = byId(DB.assessments, UI.aid); if (!a) return go('assess');
+  const cls = a.classIds.map(i => byId(DB.classes, i)).filter(Boolean);
+  if (!cls.find(c => c.id === UI.mc)) UI.mc = cls[0] ? cls[0].id : '';
+  const sts = studentsOf(UI.mc);
+  $('#main').innerHTML = `<div class="row"><button class="btn sm" onclick="go('assess')">‹ Back</button><button class="btn sm sec" onclick="go('results',{rt:'ass',raid:'${a.id}'})">📊 Results</button></div>
+  <h2>${esc(a.title)} <span class="mu">out of ${a.max}</span></h2>
+  ${cls.length > 1 ? `<div class="tabs">${cls.map(c => `<button class="${c.id === UI.mc ? 'on' : ''}" onclick="UI.mc='${c.id}';render()">${esc(c.name)}</button>`).join('')}</div>` : ''}
+  <p class="mu">Type the mark and press Next/Enter. Leave blank = <b>ABS</b> (absent, not counted). Tap <b>NS</b> = not submitted (counts as 0). Saved automatically.</p>
+  ${sts.map((s, i) => `<div class="li mrow" id="mr_${s.id}" data-i="${i}">${markRow(a, s, i)}</div>`).join('') || '<p class="mu">No students in this class.</p>'}`;
+};
+function mpText(a, sid) { const m = markOf(a, sid); return m.st === 'ABS' ? '<span class="mu">ABS</span>' : m.st === 'NS' ? '<span class="red">NS 0%</span>' : `${a.questions && a.questions.length ? fmtNum(m.raw) + '/' + a.max + ' = ' : ''}${rnd(m.pct)}% ${gb(gradeOf(m.pct))}`; }
+function markRow(a, s, i) {
+  const m = a.marks[s.id], ns = m === 'NS', q = a.questions && a.questions.length;
+  const inp = q ? `<div class="qs">${a.questions.map((qq, j) => `<input class="mk q" type="number" inputmode="decimal" enterkeyhint="next" step="any" min="0" max="${qq.max}" placeholder="${esc(qq.label)}/${qq.max}" value="${a.qm && a.qm[s.id] && a.qm[s.id][j] !== '' && a.qm[s.id][j] != null ? a.qm[s.id][j] : ''}" ${ns ? 'disabled' : ''} oninput="setQ('${s.id}',${j},this)" onkeydown="mkKey(event,this)">`).join('')}</div>`
+    : `<input class="mk" type="number" inputmode="decimal" enterkeyhint="next" step="any" min="0" max="${a.max}" value="${ns || m == null ? '' : m}" ${ns ? 'disabled' : ''} oninput="setMark('${s.id}',this)" onkeydown="mkKey(event,this)">`;
+  return `<div class="grow"><b>${i + 1}. ${esc(s.name)}</b></div>${q ? '' : inp}<span class="mp" id="mp_${s.id}">${mpText(a, s.id)}</span><button class="btn sm ${ns ? 'dan' : ''}" onclick="toggleNS('${s.id}')">NS</button>${q ? inp : ''}`;
+}
+function setMark(sid, el) {
+  const a = byId(DB.assessments, UI.aid), v = el.value.trim();
+  if (v === '') delete a.marks[sid];
+  else { const n = +v; if (isNaN(n) || n < 0 || n > a.max) { el.classList.add('bad'); toast('Mark must be between 0 and ' + a.max); return; } a.marks[sid] = n; }
+  el.classList.remove('bad'); save(); $('#mp_' + sid).innerHTML = mpText(a, sid);
+}
+function setQ(sid, j, el) {
+  const a = byId(DB.assessments, UI.aid), v = el.value.trim(), qq = a.questions[j]; a.qm = a.qm || {};
+  const arr = a.qm[sid] || a.questions.map(() => '');
+  if (v === '') arr[j] = ''; else { const n = +v; if (isNaN(n) || n < 0 || n > qq.max) { el.classList.add('bad'); toast(qq.label + ' must be between 0 and ' + qq.max); return; } arr[j] = n; }
+  el.classList.remove('bad');
+  if (arr.every(x => x === '' || x == null)) { delete a.qm[sid]; delete a.marks[sid]; } else { a.qm[sid] = arr; a.marks[sid] = arr.reduce((s, x) => s + (+x || 0), 0); }
+  save(); $('#mp_' + sid).innerHTML = mpText(a, sid);
+}
+function mkKey(e, el) { if (e.key !== 'Enter') return; e.preventDefault(); const l = [...document.querySelectorAll('.mk:not([disabled])')], n = l[l.indexOf(el) + 1]; if (n) { n.focus(); n.select && n.select(); } else el.blur(); }
+function toggleNS(sid) {
+  const a = byId(DB.assessments, UI.aid); if (a.marks[sid] === 'NS') delete a.marks[sid]; else { a.marks[sid] = 'NS'; if (a.qm) delete a.qm[sid]; }
+  save(); const r = $('#mr_' + sid); r.innerHTML = markRow(a, byId(DB.students, sid), +r.dataset.i);
+}
+
+/* =====================================================================
+   SECTION G: RESULTS (term, per assessment, topics, class comparison)
+   ===================================================================== */
+VIEWS.results = function () {
+  UI.rt = UI.rt || 'term';
+  if (!DB.classes.length) { $('#main').innerHTML = '<h2>Results</h2>' + needClass(); return; }
+  const f = { term: resTerm, ass: resAss, topics: resTopics, cmp: resCmp }[UI.rt];
+  $('#main').innerHTML = '<h2>Results</h2>' + tabs('rt', [['term', 'Term results'], ['ass', 'By assessment'], ['topics', 'Topic analysis'], ['cmp', 'Compare classes']]) + inEn(f);
+};
+function resTerm() {
+  UI.rc = validClass(UI.rc); const c = byId(DB.classes, UI.rc), cats = DB.settings.categories;
+  const rows = termTable(UI.rc); if (UI.rsort !== 'name') rows.sort((a, b) => (a.posC || 9999) - (b.posC || 9999) || byName(a.s, b.s));
+  const wsum = cats.reduce((a, k) => a + (+k.weight || 0), 0);
+  return `<div class="card"><div class="grid2"><label>Class<select onchange="UI.rc=this.value;render()">${classOpts(UI.rc)}</select></label><label>Sort by<select onchange="UI.rsort=this.value;render()"><option value="pos">Position</option><option value="name" ${UI.rsort === 'name' ? 'selected' : ''}>Name</option></select></label></div>
+   <div class="row wrap"><button class="btn sm pri" onclick="doPrint(repMarkSheet(UI.rc),true)">🖨️ Mark sheet (PDF)</button><button class="btn sm pri" onclick="doPrint(repAnalysis(UI.rc))">🖨️ Analysis (PDF)</button><button class="btn sm sec" onclick="doPrint(repStudents(studentsOf(UI.rc).map(s=>s.id)))">🖨️ All student reports</button><button class="btn sm" onclick="exportCSV('#resTbl','term-results')">CSV</button></div>
+   ${wsum !== 100 ? `<p class="red">⚠ Category weights total ${wsum}% — fix in Settings.</p>` : ''}</div>
+  <div class="tw" id="resTbl"><table class="tbl"><tr><th>Pos</th><th>Student</th><th>Sex</th>${cats.map(k => `<th>${esc(k.name)}<br>${k.weight}%</th>`).join('')}<th>Term mark</th><th>Grade</th><th>Remark</th><th>Pos. Form ${c.form}</th></tr>
+  ${rows.map(r => `<tr><td>${r.posC || '-'}</td><td><a href="#" onclick="go('profile',{sid:'${r.s.id}'});return false">${esc(r.s.name)}</a></td><td>${r.s.gender}</td>${cats.map(k => `<td>${r.tm.cats[k.id] == null ? '-' : rnd(r.tm.cats[k.id])}</td>`).join('')}<td><b>${r.val == null ? '-' : r.val + (r.tm.star ? '*' : '')}</b></td><td>${gb(r.g)}</td><td>${r.g ? r.g.sw : '-'}</td><td>${r.posF ? r.posF + '/' + r.nF : '-'}</td></tr>`).join('')}</table></div>
+  <p class="mu">* = a category has no marks for this student; remaining weights rescaled to 100%.</p>
+  <div class="card"><h3>Class analysis — term</h3><div class="tw">${statsHTML(rows)}</div><h4>Grade distribution by gender</h4><div class="tw">${distHTML(rows)}</div>
+   <h4>Top 10</h4><div class="tw">${topHTML(rows, 10)}</div><h4>Students needing help (D and F)</h4><div class="tw">${helpHTML(rows)}</div></div>`;
+}
+function qAnalysisHTML(a, cid) {
+  if (!a.questions || !a.questions.length) return '';
+  const sts = assessEntries(a, cid).filter(e => e.m.st === 'OK' && a.qm && a.qm[e.s.id]);
+  const l = a.questions.map((q, j) => ({ q, avg: sts.length ? rnd(sts.reduce((s, e) => s + (+a.qm[e.s.id][j] || 0), 0) / sts.length / q.max * 100) : null }));
+  return `<h4>${T('Uchambuzi wa maswali', 'Question analysis')}</h4><table class="tbl rt"><tr><th>${T('Swali', 'Question')}</th><th>${T('Alama', 'Max')}</th><th>${T('Mada', 'Topic')}</th><th>${T('Wastani', 'Average')}</th></tr>${l.map(x => `<tr><td>${esc(x.q.label)}</td><td class="c">${x.q.max}</td><td class="wrapc">${esc((byId(DB.topics, x.q.topicId) || {}).title || '-')}</td><td class="c ${x.avg != null && x.avg < 45 ? 'lowp red' : ''}">${x.avg == null ? '-' : x.avg + '%'}</td></tr>`).join('')}</table>` +
+    vbar(l.map(x => ({ label: x.q.label, value: x.avg, color: pctCol(x.avg) })), 100, '%');
+}
+function resAss() {
+  const all = DB.assessments.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!all.length) return '<p class="mu">No assessments yet.</p>';
+  let a = byId(DB.assessments, UI.raid) || all[0]; UI.raid = a.id; if (UI.racid && !a.classIds.includes(UI.racid)) UI.racid = '';
+  const en = assessEntries(a, UI.racid || null).sort((x, y) => (x.pos || 9999) - (y.pos || 9999) || byName(x.s, y.s));
+  return `<div class="card"><div class="grid2"><label>Assessment<select onchange="UI.raid=this.value;render()">${all.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${esc(x.title)} (${fmtDate(x.date)})</option>`).join('')}</select></label>
+   <label>Class<select onchange="UI.racid=this.value;render()"><option value="">All classes that sat</option>${a.classIds.map(i => byId(DB.classes, i)).filter(Boolean).map(c => `<option value="${c.id}" ${c.id === UI.racid ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></div>
+   <div class="row wrap"><button class="btn sm pri" onclick="doPrint(repAssessment(UI.raid,UI.racid))">🖨️ Results sheet (PDF)</button><button class="btn sm sec" onclick="go('marks',{aid:UI.raid})">✏️ Enter marks</button><button class="btn sm" onclick="exportCSV('#assTbl','assessment')">CSV</button></div></div>
+  <div class="tw" id="assTbl"><table class="tbl"><tr><th>Pos</th><th>Student</th><th>Class</th><th>Mark /${a.max}</th><th>%</th><th>Grade</th></tr>
+  ${en.map(e => `<tr><td>${e.pos || '-'}</td><td>${esc(e.s.name)}</td><td>${esc(byId(DB.classes, e.s.classId).name)}</td><td>${e.m.st === 'ABS' ? 'ABS' : e.m.st === 'NS' ? 'Not submitted' : fmtNum(e.m.raw)}</td><td>${e.val == null ? '-' : e.val + '%'}</td><td>${gb(e.g)}</td></tr>`).join('')}</table></div>
+  <div class="card"><h3>Analysis</h3><div class="tw">${statsHTML(en)}</div><h4>Grade distribution by gender</h4><div class="tw">${distHTML(en)}</div><div class="tw">${qAnalysisHTML(a, UI.racid || null)}</div>
+   <h4>Top 10</h4><div class="tw">${topHTML(en, 10)}</div><h4>Students needing help (D and F)</h4><div class="tw">${helpHTML(en)}</div></div>`;
+}
+function resTopics() {
+  const cid = UI.tac && byId(DB.classes, UI.tac) ? UI.tac : '', ids = DB.students.filter(s => !cid || s.classId === cid).map(s => s.id);
+  return `<div class="card"><label>Class<select onchange="UI.tac=this.value;render()">${classOpts(cid, 'All my classes')}</select></label>
+   <p class="mu">Average performance per topic, weakest first. Comes from assessments (or questions) linked to topics. Red = below 45%, consider re-teaching.</p>
+   <div class="tw" id="topTbl">${topicHTML(ids)}</div><button class="btn sm" onclick="exportCSV('#topTbl','topics')">CSV</button></div>`;
+}
+function cmpRows() {
+  return DB.classes.map(c => { const rows = termTable(c.id), s = statsOf(rows); let a = 0, n = 0; studentsOf(c.id).forEach(st => { const x = attSummary(st.id); a += x.attended; n += x.attended + x.missed; }); return { c, n: rows.length, s, att: n ? rnd(a / n * 100) : null, cov: coverageOf(c.id) }; });
+}
+function cmpHTML() {
+  const l = cmpRows(), d = v => (v == null ? '-' : v + '%');
+  return `<table class="tbl rt"><tr><th>${T('Darasa', 'Class')}</th><th>${T('Wanafunzi', 'Students')}</th><th>${T('Wastani', 'Average')}</th><th>${T('Juu', 'Highest')}</th><th>${T('Chini', 'Lowest')}</th><th>${T('Ufaulu A–C', 'Pass C+')}</th><th>${T('Ufaulu A–D', 'Pass D+')}</th><th>${T('Mahudhurio', 'Attendance')}</th><th>${T('Mada zilizokamilika', 'Topics done')}</th></tr>
+  ${l.map(x => `<tr><td><b>${esc(x.c.name)}</b></td><td class="c">${x.n}</td><td class="c">${d(x.s.avg)}</td><td class="c">${d(x.s.max)}</td><td class="c">${d(x.s.min)}</td><td class="c">${d(x.s.passC)}</td><td class="c">${d(x.s.passD)}</td><td class="c">${d(x.att)}</td><td class="c">${x.cov.pct}%</td></tr>`).join('')}</table>` +
+    vbar(l.map(x => ({ label: x.c.name, value: x.s.avg, color: pctCol(x.s.avg) })), 100, '%');
+}
+function resCmp() { return `<div class="card"><h3>Comparison between my classes (term mark)</h3><div class="tw" id="cmpTbl">${cmpHTML()}</div><button class="btn sm" onclick="exportCSV('#cmpTbl','class-comparison')">CSV</button></div>`; }
+
+/* =====================================================================
+   SECTION H: TOPICS & LESSONS
+   ===================================================================== */
+VIEWS.topics = function () {
+  UI.tt = UI.tt || 'syl';
+  $('#main').innerHTML = '<h2>Topics &amp; Lessons</h2>' + tabs('tt', [['syl', 'Scheme of work'], ['cov', 'Coverage'], ['log', 'Lesson log']]) + ({ syl: topSyl, cov: topCov, log: topLog }[UI.tt])();
+};
+function formTopics(f) { return DB.topics.filter(t => t.form == f).sort((a, b) => a.order - b.order); }
+function topSyl() {
+  UI.tf = UI.tf || (DB.classes[0] ? DB.classes[0].form : 1); const l = formTopics(UI.tf);
+  return `<div class="tabs">${[1, 2, 3, 4].map(f => `<button class="${UI.tf == f ? 'on' : ''}" onclick="UI.tf=${f};render()">Form ${f} (${formTopics(f).length})</button>`).join('')}</div>
+  <div class="row"><button class="btn pri" onclick="topicForm()">+ Topic</button></div>` +
+    (l.map((t, i) => `<div class="li"><div class="grow"><b>${i + 1}. ${esc(t.title)}</b> <small>${t.week ? '• planned week ' + t.week : ''}</small>${(t.subs || []).length ? '<br><small>' + t.subs.map(esc).join(' • ') + '</small>' : ''}</div>
+     <button class="btn sm" onclick="topicMove('${t.id}',-1)">↑</button><button class="btn sm" onclick="topicMove('${t.id}',1)">↓</button><button class="btn sm sec" onclick="topicForm('${t.id}')">Edit</button><button class="btn sm dan" onclick="topicDel('${t.id}')">✕</button></div>`).join('') || '<p class="mu">No topics for this form yet.</p>');
+}
+function topicForm(id) {
+  const t = id ? byId(DB.topics, id) : { title: '', form: UI.tf || 1, week: '', subs: [] };
+  modal(id ? 'Edit topic' : 'Add topic', `<label>Topic<input id="f_t" value="${esc(t.title)}"></label>
+   <div class="grid2"><label>Form<select id="f_f">${[1, 2, 3, 4].map(f => `<option ${t.form == f ? 'selected' : ''}>${f}</option>`).join('')}</select></label><label>Planned week of the term<input id="f_w" type="number" min="1" max="30" value="${t.week || ''}"></label></div>
+   <label>Sub-topics (one per line)<textarea id="f_s">${esc((t.subs || []).join('\n'))}</textarea></label>`, () => {
+    if (!val('f_t')) { toast('Enter the topic'); return false; }
+    Object.assign(t, { title: val('f_t'), form: +val('f_f'), week: +val('f_w') || '', subs: val('f_s').split(/\r?\n/).map(x => x.trim()).filter(Boolean) });
+    if (!id) { t.id = uid(); t.order = Math.max(0, ...DB.topics.map(x => x.order || 0)) + 1; DB.topics.push(t); }
+    save(); render();
+  });
+}
+function topicMove(id, d) { const t = byId(DB.topics, id), l = formTopics(t.form), i = l.indexOf(t), o = l[i + d]; if (!o) return; const x = t.order; t.order = o.order; o.order = x; save(); render(); }
+function topicDel(id) {
+  if (!confirm('Delete this topic? Links from assessments and lessons will be removed.')) return;
+  DB.topics = DB.topics.filter(t => t.id !== id); DB.assessments.forEach(a => { a.topicIds = (a.topicIds || []).filter(x => x !== id); (a.questions || []).forEach(q => { if (q.topicId === id) q.topicId = ''; }); });
+  Object.values(DB.coverage).forEach(c => delete c[id]); save(); render();
+}
+function covBar(cid) {
+  const v = coverageOf(cid), c = byId(DB.classes, cid);
+  return `<div><b>${esc(c.name)}</b> — ${v.done}/${v.total} topics completed (${v.pct}%)${v.due != null ? ` • planned by now (week ${v.week}): ${v.dueDone}/${v.due}` : ''} ${v.behind ? '<span class="red">⚠ behind schedule</span>' : v.due ? '<span style="color:var(--ok);font-weight:700">on schedule</span>' : ''}<div class="bar ${v.behind ? 'behind' : ''}"><i style="width:${v.pct}%"></i></div></div>`;
+}
+function topCov() {
+  if (!DB.classes.length) return needClass();
+  UI.tc = validClass(UI.tc); const c = byId(DB.classes, UI.tc), cov = DB.coverage[UI.tc] || {};
+  return `<div class="card"><h3>Progress — all classes</h3>${DB.classes.map(x => covBar(x.id)).join('')}${currentWeek() == null ? '<p class="mu">Set the term start date in Settings to compare with the planned weeks.</p>' : ''}</div>
+  <div class="row wrap"><select style="max-width:220px;margin:0" onchange="UI.tc=this.value;render()">${classOpts(UI.tc)}</select><button class="btn sm pri" onclick="go('reports',{rtype:'cov',rcid:UI.tc})">🖨️ Coverage report</button></div>` +
+    (formTopics(c.form).map(t => { const s = (cov[t.id] || {}).status || 'N'; return `<div class="li"><div class="grow"><b>${esc(t.title)}</b> <small>${t.week ? 'week ' + t.week : ''}</small></div>
+     <div class="ab">${[['N', 'Not started', 'E'], ['I', 'In progress', 'L'], ['C', 'Completed', 'P']].map(o => `<button style="width:auto;padding:0 10px;font-size:13px" class="${s === o[0] ? 'on' + o[2] : ''}" onclick="setCov('${t.id}','${o[0]}')">${o[1]}</button>`).join('')}</div>
+     ${s === 'C' ? `<input type="date" style="width:160px;margin:0" value="${cov[t.id].date || ''}" onchange="setCovDate('${t.id}',this.value)">` : ''}</div>`; }).join('') || `<p class="mu">No topics for Form ${c.form} yet — add them under “Scheme of work”.</p>`);
+}
+function setCov(tid, st) { const c = DB.coverage[UI.tc] = DB.coverage[UI.tc] || {}; c[tid] = { status: st, date: st === 'C' ? ((c[tid] || {}).date || today()) : '' }; save(); render(); }
+function setCovDate(tid, d) { DB.coverage[UI.tc][tid].date = d; save(); }
+function topLog() {
+  if (!DB.classes.length) return needClass();
+  const cf = UI.lf || '', l = DB.lessons.filter(x => !cf || x.classId === cf).sort((a, b) => b.date.localeCompare(a.date) || b.period - a.period);
+  return `<div class="row wrap"><button class="btn pri" onclick="lessonForm()">+ Lesson</button><select style="max-width:200px;margin:0" onchange="UI.lf=this.value;render()">${classOpts(cf, 'All classes')}</select><button class="btn sm sec" onclick="go('reports',{rtype:'cov'})">🖨️ Print log</button></div>` +
+    (l.map(x => `<div class="li"><div class="grow"><b>${fmtDate(x.date)} • ${esc((byId(DB.classes, x.classId) || {}).name || '')} • period ${x.period}</b><br><small>${esc((byId(DB.topics, x.topicId) || {}).title || 'No topic')}${x.sub ? ' — ' + esc(x.sub) : ''}</small>${x.taught ? '<br>' + esc(x.taught) : ''}${x.homework ? '<br><small>Homework: ' + esc(x.homework) + '</small>' : ''}${x.notes ? '<br><small>Notes: ' + esc(x.notes) + '</small>' : ''}</div>
+     <button class="btn sm sec" onclick="lessonForm('${x.id}')">Edit</button><button class="btn sm dan" onclick="lessonDel('${x.id}')">✕</button></div>`).join('') || '<p class="mu">No lessons logged yet.</p>');
+}
+function lessonForm(id, preset) {
+  const x = id ? byId(DB.lessons, id) : Object.assign({ date: today(), classId: UI.lf || (DB.classes[0] || {}).id, period: 1, topicId: '', sub: '', taught: '', homework: '', notes: '' }, preset || {});
+  const subs = [...new Set(DB.topics.flatMap(t => t.subs || []))];
+  modal(id ? 'Edit lesson' : 'Log a lesson', `<div class="grid3"><label>Date<input type="date" id="f_d" value="${x.date}"></label><label>Class<select id="f_c">${classOpts(x.classId)}</select></label><label>Period<input type="number" id="f_p" min="1" max="12" value="${x.period}"></label></div>
+   <label>Topic<select id="f_tp">${topicOpts(x.topicId)}</select></label>
+   <label>Sub-topic<input id="f_s" list="subl" value="${esc(x.sub)}"><datalist id="subl">${subs.map(s => `<option value="${esc(s)}">`).join('')}</datalist></label>
+   <label>What was taught<textarea id="f_t">${esc(x.taught)}</textarea></label><label>Homework given<input id="f_h" value="${esc(x.homework)}"></label><label>Notes<input id="f_n" value="${esc(x.notes)}"></label>`, () => {
+    Object.assign(x, { date: val('f_d') || today(), classId: val('f_c'), period: +val('f_p') || 1, topicId: val('f_tp'), sub: val('f_s'), taught: val('f_t'), homework: val('f_h'), notes: val('f_n') });
+    if (!id) { x.id = uid(); DB.lessons.push(x); } save(); render(); toast('Lesson saved');
+  });
+}
+function lessonDel(id) { if (!confirm('Delete this lesson entry?')) return; DB.lessons = DB.lessons.filter(x => x.id !== id); save(); render(); }
+
+/* =====================================================================
+   SECTION I: PRINTED REPORTS (Kiswahili by default; English via Settings)
+   Each rep*() function returns HTML; doPrint() sends it to the printer/PDF.
+   ===================================================================== */
+function subj() { return T(DB.settings.subjectSw, DB.settings.subjectEn); }
+function termLine() { return `${T('Muhula', 'Term')} ${DB.settings.term}, ${DB.settings.year}`; }
+function repHead() {
+  const s = DB.settings, pb = String(s.pobox || '').replace(/^(p\.?\s*o\.?\s*box|s\.?\s*l\.?\s*p\.?)\s*/i, '');
+  return `<div class="rh">${s.logo ? `<img src="${s.logo}" alt="">` : ''}<div><div class="rs">${esc(s.school || T('JINA LA SHULE', 'SCHOOL NAME')).toUpperCase()}</div>${s.motto ? `<div class="rm">“${esc(s.motto)}”</div>` : ''}<div class="ra">${esc([pb ? T('S.L.P ', 'P.O. Box ') + pb : '', s.address].filter(Boolean).join(', '))}</div></div></div>`;
+}
+function repWrap(title, sub, body) {
+  return `<div class="rep"><table class="rw"><thead><tr><td>${repHead()}</td></tr></thead><tbody><tr><td><h3 class="rt1">${title}</h3>${sub ? `<div class="rsub">${sub}</div>` : ''}${body}
+  <div class="rf">${T('Imetolewa tarehe', 'Generated on')} ${fmtDate(today())} • ${T('Mwalimu wa somo', 'Subject teacher')}: ${esc(DB.settings.teacher)}${DB.settings.phone ? ' • ' + esc(DB.settings.phone) : ''}</div></td></tr></tbody></table></div>`;
+}
+const sigLine = l => `<div>${l}: ____________________</div>`;
+
+/* 1. Student subject report — one student per page */
+function repStudent(sid) {
+  const st = byId(DB.students, sid), c = byId(DB.classes, st.classId), s = DB.settings, row = termTable(c.id).find(x => x.s.id === sid), at = attSummary(sid), wk = weakTopics(sid);
+  const cm = DB.comments[sid] != null ? DB.comments[sid] : autoComment(sid);
+  const body = `<div class="info"><div><b>${T('Jina la Mwanafunzi', 'Student name')}:</b> ${esc(st.name)}</div><div><b>${T('Namba ya Usajili', 'Admission No.')}:</b> ${esc(st.adm || '-')}</div>
+   <div><b>${T('Kidato/Mkondo', 'Form/Stream')}:</b> ${esc(classLabel(c))}</div><div><b>${T('Muhula', 'Term')}:</b> ${s.term} &nbsp; <b>${T('Mwaka', 'Year')}:</b> ${s.year}</div></div>
+  <table class="rt"><tr><th>${T('Tathmini', 'Assessment')}</th><th>${T('Aina', 'Category')}</th><th>${T('Tarehe', 'Date')}</th><th class="c">${T('Alama', 'Marks')}</th><th class="c">${T('Asilimia', 'Percent')}</th></tr>
+  ${assessmentsOf(c.id).map(a => { const m = markOf(a, sid); return `<tr><td>${esc(a.title)}</td><td>${esc(catName(a.catId, true))}</td><td>${fmtDate(a.date)}</td><td class="c">${m.st === 'ABS' ? T('Hakufanya', 'ABS') : m.st === 'NS' ? T('Hakuwasilisha', 'Not submitted') : fmtNum(m.raw) + ' / ' + a.max}</td><td class="c">${m.st === 'ABS' ? '-' : rnd(m.pct) + '%'}</td></tr>`; }).join('') || `<tr><td colspan="5">-</td></tr>`}</table>
+  <h4>${T('Wastani wa kila aina ya tathmini', 'Category averages')}</h4>
+  <table class="rt"><tr>${s.categories.map(k => `<th class="c">${esc(T(k.sw || k.name, k.name))} (${k.weight}%)</th>`).join('')}</tr><tr>${s.categories.map(k => `<td class="c">${row.tm.cats[k.id] == null ? '-' : rnd(row.tm.cats[k.id]) + '%'}</td>`).join('')}</tr></table>
+  <table class="rt"><tr><th class="c">${T('Alama ya Muhula', 'Term mark')}</th><th class="c">${T('Gredi', 'Grade')}</th><th class="c">${T('Maoni', 'Remark')}</th><th class="c">${T('Nafasi', 'Position')}</th></tr>
+  <tr><td class="c"><b>${row.val == null ? '-' : row.val + '%' + (row.tm.star ? ' *' : '')}</b></td><td class="c"><b>${row.g ? row.g.g : '-'}</b></td><td class="c">${remarkOf(row.g) || '-'}</td><td class="c"><b>${row.posC || '-'}</b> ${T('kati ya', 'out of')} <b>${row.nC}</b></td></tr></table>
+  ${row.tm.star ? `<div style="font-size:10.5px">* ${T('Baadhi ya aina za tathmini hazina alama; uzito umerekebishwa.', 'Some categories have no marks; weights were rescaled.')}</div>` : ''}
+  <div class="box"><b>${T('Mahudhurio', 'Attendance')}:</b> ${T('vipindi alivyohudhuria', 'lessons attended')} <b>${at.attended}</b>, ${T('alivyokosa', 'missed')} <b>${at.missed}</b>, ${T('asilimia', 'percentage')} <b>${at.pct == null ? '-' : at.pct + '%'}</b></div>
+  <div class="box"><b>${T('Mada dhaifu', 'Weak topics')}:</b> ${wk.length ? esc(wk.join(', ')) : T('Hakuna', 'None')}</div>
+  <div class="box"><b>${T('Maoni ya Mwalimu', "Teacher's comment")}:</b> <span class="noprint mu">(tap the text to edit) <a href="#" onclick="delete DB.comments['${sid}'];save();render();return false">reset</a></span>
+   <div class="cmt" contenteditable="true" oninput="DB.comments['${sid}']=this.innerText;save()">${esc(cm)}</div></div>
+  <div style="font-size:11px">${T('Gredi', 'Grades')}: ${GRADES.map(g => `${g.g} = ${g.min}–${g.max} (${T(g.sw, g.en)})`).join(', ')}</div>
+  <div class="sig">${sigLine(T('Sahihi ya Mwalimu', "Teacher's signature"))}${sigLine(T('Tarehe', 'Date'))}${sigLine(T('Mkuu wa Idara', 'Head of Department') + (s.hod ? ' (' + esc(s.hod) + ')' : ''))}${sigLine(T('Sahihi ya Mzazi/Mlezi', "Parent's signature"))}</div>`;
+  return `<div class="page">${repWrap(T('TAARIFA YA MAENDELEO YA SOMO LA ', 'SUBJECT PROGRESS REPORT: ') + esc(subj()).toUpperCase(), '', body)}</div>`;
+}
+function repStudents(ids) { return ids.map(repStudent).join(''); }
+function classSub(c) { return `${esc(subj())} — ${esc(classLabel(c))} — ${termLine()}`; }
+
+/* 2. Class mark sheet (landscape) */
+function repMarkSheet(cid) {
+  const c = byId(DB.classes, cid), as = assessmentsOf(cid), rows = termTable(cid);
+  return repWrap(T('KARATASI YA ALAMA ZA DARASA', 'CLASS MARK SHEET'), classSub(c), `<table class="rt sm"><tr><th>Na.</th><th>${T('Jina', 'Name')}</th><th>${T('Jinsia', 'Sex')}</th>${as.map(a => `<th class="c">${esc(a.title)}<br>/${a.max}</th>`).join('')}<th class="c">${T('Alama ya Muhula', 'Term mark')}</th><th class="c">${T('Gredi', 'Grade')}</th><th class="c">${T('Nafasi', 'Pos.')}</th></tr>
+  ${rows.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${esc(r.s.name)}</td><td class="c">${r.s.gender === 'F' ? T('Ke', 'F') : T('Me', 'M')}</td>${as.map(a => { const m = markOf(a, r.s.id); return `<td class="c">${m.st === 'ABS' ? 'ABS' : m.st === 'NS' ? '0 (NS)' : fmtNum(m.raw)}</td>`; }).join('')}<td class="c"><b>${r.val == null ? '-' : r.val + (r.tm.star ? '*' : '')}</b></td><td class="c">${r.g ? r.g.g : '-'}</td><td class="c">${r.posC || '-'}</td></tr>`).join('')}</table>
+  <div style="font-size:10.5px">ABS = ${T('hakufanya (haihesabiwi)', 'absent (not counted)')}; NS = ${T('hakuwasilisha (sifuri)', 'not submitted (zero)')}; * = ${T('uzito umerekebishwa', 'weights rescaled')}</div>`);
+}
+/* 3. Assessment results sheet */
+function repAssessment(aid, cid) {
+  const a = byId(DB.assessments, aid); if (!a) return '';
+  const en = assessEntries(a, cid || null).sort((x, y) => (x.pos || 9999) - (y.pos || 9999) || byName(x.s, y.s));
+  const cls = (cid ? [cid] : a.classIds).map(i => classLabel(byId(DB.classes, i))).join(', ');
+  return repWrap(T('MATOKEO YA TATHMINI', 'ASSESSMENT RESULTS'), `${esc(subj())} — ${esc(a.title)} (${esc(catName(a.catId, true))}) — ${esc(cls)} — ${fmtDate(a.date)} — ${T('Alama za juu', 'Max')}: ${a.max}`,
+    `<table class="rt"><tr><th class="c">${T('Nafasi', 'Pos.')}</th><th>${T('Jina', 'Name')}</th><th>${T('Darasa', 'Class')}</th><th class="c">${T('Alama', 'Marks')}</th><th class="c">%</th><th class="c">${T('Gredi', 'Grade')}</th><th>${T('Maoni', 'Remark')}</th></tr>
+    ${en.map(e => `<tr><td class="c">${e.pos || '-'}</td><td>${esc(e.s.name)}</td><td>${esc(classLabel(byId(DB.classes, e.s.classId)))}</td><td class="c">${e.m.st === 'ABS' ? 'ABS' : e.m.st === 'NS' ? 'NS' : fmtNum(e.m.raw)}</td><td class="c">${e.val == null ? '-' : e.val}</td><td class="c">${e.g ? e.g.g : '-'}</td><td>${remarkOf(e.g)}</td></tr>`).join('')}</table>
+    <h4>${T('Uchambuzi', 'Analysis')}</h4>${statsHTML(en)}<h4>${T('Mgawanyo wa gredi kwa jinsia', 'Grade distribution by gender')}</h4>${distHTML(en)}${qAnalysisHTML(a, cid || null)}`);
+}
+/* 4. Class performance analysis */
+function repAnalysis(cid) {
+  const c = byId(DB.classes, cid), rows = termTable(cid);
+  return repWrap(T('UCHAMBUZI WA UFAULU WA DARASA', 'CLASS PERFORMANCE ANALYSIS'), classSub(c),
+    `<h4>${T('Takwimu za alama ya muhula', 'Term mark statistics')}</h4>${statsHTML(rows)}<h4>${T('Mgawanyo wa gredi kwa jinsia', 'Grade distribution by gender')}</h4>${distHTML(rows)}
+    <div class="two"><div><h4>${T('Wanafunzi 10 bora', 'Top 10 students')}</h4>${topHTML(rows, 10)}</div><div><h4>${T('Wanaohitaji msaada (D na F)', 'Students needing help (D and F)')}</h4>${helpHTML(rows)}</div></div>
+    <h4>${T('Ufaulu kwa mada', 'Performance by topic')}</h4>${topicHTML(rows.map(r => r.s.id))}<h4>${T('Ulinganisho wa madarasa', 'Comparison between classes')}</h4>${cmpHTML()}`);
+}
+/* 5. Attendance register */
+function repAttendance(cid, from, to) {
+  const c = byId(DB.classes, cid), ss = DB.attendance.filter(s => s.classId === cid && s.date >= from && s.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.period - b.period), grid = ss.length <= 30;
+  const sym = { P: '✓', A: '✗', L: T('C', 'L'), E: T('R', 'E') };
+  return repWrap(T('REJESTA YA MAHUDHURIO', 'ATTENDANCE REGISTER'), `${classSub(c)}<br>${fmtDate(from)} – ${fmtDate(to)} • ${T('Vipindi', 'Lessons')}: ${ss.length}`,
+    `<table class="rt sm"><tr><th>Na.</th><th>${T('Jina', 'Name')}</th>${grid ? ss.map(s => `<th class="c">${fmtDate(s.date).slice(0, 5)}<br>K${s.period}</th>`).join('') : ''}<th class="c">${T('Alihudhuria', 'Attended')}</th><th class="c">${T('Alikosa', 'Missed')}</th><th class="c">${T('Alichelewa', 'Late')}</th><th class="c">${T('Ruhusa', 'Excused')}</th><th class="c">%</th></tr>
+    ${studentsOf(cid).map((st, i) => { const a = attSummary(st.id, from, to), low = a.pct != null && a.pct < 75; return `<tr><td class="c">${i + 1}</td><td class="${low ? 'lowp' : ''}">${esc(st.name)}</td>${grid ? ss.map(s => `<td class="c">${sym[s.marks[st.id]] || ''}</td>`).join('') : ''}<td class="c">${a.attended}</td><td class="c">${a.missed}</td><td class="c">${a.L}</td><td class="c">${a.E}</td><td class="c ${low ? 'lowp' : ''}">${a.pct == null ? '-' : a.pct + '%'}</td></tr>`; }).join('')}</table>
+    <div style="font-size:10.5px">✓ = ${T('yupo', 'present')}, ✗ = ${T('hayupo', 'absent')}, ${sym.L} = ${T('amechelewa', 'late')}, ${sym.E} = ${T('ruhusa', 'excused')}. ${T('Wekundu: chini ya 75%.', 'Red: below 75%.')}</div>`);
+}
+/* 6. Topic coverage + lesson log */
+function repCoverage(cid, from, to) {
+  const cls = cid ? [byId(DB.classes, cid)] : DB.classes, stl = { N: T('Haijaanza', 'Not started'), I: T('Inaendelea', 'In progress'), C: T('Imekamilika', 'Completed') };
+  const lessons = DB.lessons.filter(l => (!cid || l.classId === cid) && l.date >= from && l.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.period - b.period);
+  return repWrap(T('TAARIFA YA UFUNDISHAJI WA MADA NA KUMBUKUMBU ZA VIPINDI', 'TOPIC COVERAGE REPORT AND LESSON LOG'), `${esc(subj())} — ${termLine()}${currentWeek() != null ? ' — ' + T('Wiki ya', 'Week') + ' ' + currentWeek() : ''}`,
+    cls.map(c => { const cov = DB.coverage[c.id] || {}, v = coverageOf(c.id); return `<h4>${esc(classLabel(c))}: ${T('mada zilizokamilika', 'topics completed')} ${v.done}/${v.total} (${v.pct}%)${v.due != null ? ' — ' + T('zilizopangwa hadi sasa', 'planned by now') + ' ' + v.dueDone + '/' + v.due + (v.behind ? ' — ' + T('NYUMA YA RATIBA', 'BEHIND SCHEDULE') : '') : ''}</h4>
+      <table class="rt"><tr><th>Na.</th><th>${T('Mada', 'Topic')}</th><th class="c">${T('Wiki iliyopangwa', 'Planned week')}</th><th>${T('Hali', 'Status')}</th><th>${T('Tarehe ya kukamilika', 'Date completed')}</th></tr>
+      ${formTopics(c.form).map((t, i) => { const x = cov[t.id] || { status: 'N' }; return `<tr><td class="c">${i + 1}</td><td>${esc(t.title)}</td><td class="c">${t.week || '-'}</td><td>${stl[x.status]}</td><td>${fmtDate(x.date) || '-'}</td></tr>`; }).join('') || '<tr><td colspan="5">-</td></tr>'}</table>`; }).join('') +
+    `<h4>${T('Kumbukumbu za vipindi', 'Lesson log')} (${fmtDate(from)} – ${fmtDate(to)})</h4><table class="rt"><tr><th>${T('Tarehe', 'Date')}</th><th>${T('Darasa', 'Class')}</th><th class="c">${T('Kipindi', 'Period')}</th><th>${T('Mada / Mada ndogo', 'Topic / Sub-topic')}</th><th>${T('Kilichofundishwa', 'What was taught')}</th><th>${T('Kazi ya nyumbani', 'Homework')}</th><th>${T('Maelezo', 'Notes')}</th></tr>
+    ${lessons.map(l => `<tr><td>${fmtDate(l.date)}</td><td>${esc(classLabel(byId(DB.classes, l.classId)))}</td><td class="c">${l.period}</td><td>${esc((byId(DB.topics, l.topicId) || {}).title || '-')}${l.sub ? ' / ' + esc(l.sub) : ''}</td><td>${esc(l.taught)}</td><td>${esc(l.homework)}</td><td>${esc(l.notes)}</td></tr>`).join('') || '<tr><td colspan="7">-</td></tr>'}</table>
+    <div class="sig">${sigLine(T('Sahihi ya Mwalimu', "Teacher's signature"))}${sigLine(T('Mkuu wa Idara', 'Head of Department') + (DB.settings.hod ? ' (' + esc(DB.settings.hod) + ')' : ''))}</div>`);
+}
+/* 7. Students needing help */
+function repHelp(cid) {
+  const l = DB.students.filter(s => !cid || s.classId === cid).map(s => ({ s, t: termMark(s.id).mark })).filter(x => x.t != null && x.t < 45).sort((a, b) => a.t - b.t);
+  return repWrap(T('ORODHA YA WANAFUNZI WANAOHITAJI MSAADA', 'STUDENTS NEEDING HELP'), `${esc(subj())} — ${cid ? esc(classLabel(byId(DB.classes, cid))) : T('Madarasa yote', 'All classes')} — ${termLine()}`,
+    `<table class="rt"><tr><th>Na.</th><th>${T('Jina', 'Name')}</th><th>${T('Darasa', 'Class')}</th><th class="c">${T('Alama', 'Mark')}</th><th class="c">${T('Gredi', 'Grade')}</th><th class="c">${T('Mahudhurio', 'Attendance')}</th><th>${T('Mada dhaifu', 'Weak topics')}</th><th>${T('Mzazi/Mlezi', 'Parent')}</th><th>${T('Simu', 'Phone')}</th></tr>
+    ${l.map((x, i) => { const a = attSummary(x.s.id); return `<tr><td class="c">${i + 1}</td><td>${esc(x.s.name)}</td><td>${esc(classLabel(byId(DB.classes, x.s.classId)))}</td><td class="c">${x.t}%</td><td class="c">${gradeOf(x.t).g}</td><td class="c">${a.pct == null ? '-' : a.pct + '%'}</td><td>${esc(weakTopics(x.s.id).join(', ') || '-')}</td><td>${esc(x.s.parent || '-')}</td><td>${esc(x.s.phone || '-')}</td></tr>`; }).join('') || `<tr><td colspan="9">${T('Hakuna', 'None')}</td></tr>`}</table>`);
+}
+function repMsgLog(from, to) {
+  const l = DB.messages.filter(m => m.date >= from && m.date <= to + 'z');
+  return repWrap(T('KUMBUKUMBU ZA UJUMBE KWA WAZAZI', 'MESSAGE LOG'), `${fmtDate(from)} – ${fmtDate(to)}`, `<table class="rt"><tr><th>${T('Tarehe', 'Date')}</th><th>${T('Mwanafunzi', 'Student')}</th><th>${T('Mzazi', 'Parent')}</th><th>${T('Njia', 'Method')}</th><th>${T('Ujumbe', 'Message')}</th><th>${T('Hali', 'Status')}</th></tr>
+  ${l.map(m => `<tr><td>${fmtDate(m.date)}</td><td>${esc(m.studentName)}</td><td>${esc(m.parent || '-')}<br>${esc(m.phone || '')}</td><td>${m.method}</td><td>${esc(m.text)}</td><td>${m.status === 'sent' ? T('Umetumwa', 'Sent') : T('Umerukwa', 'Skipped')}</td></tr>`).join('') || '<tr><td colspan="6">-</td></tr>'}</table>`);
+}
+
+/* ---------- Reports screen ---------- */
+const RTYPES = [['student', '1. Student subject report'], ['sheet', '2. Class mark sheet (landscape)'], ['ass', '3. Assessment results sheet'], ['analysis', '4. Class performance analysis'], ['att', '5. Attendance register'], ['cov', '6. Topic coverage + lesson log'], ['help', '7. Students needing help'], ['msglog', '8. Message log']];
+function buildReport() {
+  const t = UI.rtype, c = UI.rcid, f = UI.rfrom, to = UI.rto;
+  if (t === 'msglog') return { html: repMsgLog(f, to) };
+  if (!DB.classes.length) return { html: '' };
+  if (t === 'student') return { html: repStudents(UI.rsid && byId(DB.students, UI.rsid) ? [UI.rsid] : studentsOf(c).map(s => s.id)) };
+  if (t === 'sheet') return { html: repMarkSheet(c), land: true };
+  if (t === 'ass') return { html: repAssessment(UI.raid, UI.racid) };
+  if (t === 'analysis') return { html: repAnalysis(c) };
+  if (t === 'att') return { html: repAttendance(c, f, to), land: true };
+  if (t === 'cov') return { html: repCoverage(UI.rall ? '' : c, f, to) };
+  return { html: repHelp(UI.rall ? '' : c) };
+}
+VIEWS.reports = function () {
+  UI.rtype = UI.rtype || 'student'; UI.rcid = validClass(UI.rcid); UI.rfrom = UI.rfrom || DB.settings.termStart || addDays(today(), -30); UI.rto = UI.rto || today();
+  const t = UI.rtype, as = DB.assessments.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (t === 'ass') { if (!byId(DB.assessments, UI.raid)) UI.raid = as[0] ? as[0].id : ''; const a = byId(DB.assessments, UI.raid); if (a && UI.racid && !a.classIds.includes(UI.racid)) UI.racid = ''; }
+  if (UI.rsid && (byId(DB.students, UI.rsid) || {}).classId !== UI.rcid) UI.rsid = '';
+  let ctl = '';
+  if (['student', 'sheet', 'analysis', 'att', 'cov', 'help'].includes(t)) ctl += `<label>Class<select onchange="UI.rcid=this.value;render()">${classOpts(UI.rcid)}</select></label>`;
+  if (t === 'student') ctl += `<label>Student<select onchange="UI.rsid=this.value;render()"><option value="">All students (one per page)</option>${studentsOf(UI.rcid).map(s => `<option value="${s.id}" ${s.id === UI.rsid ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`;
+  if (t === 'ass') { const a = byId(DB.assessments, UI.raid); ctl += `<label>Assessment<select onchange="UI.raid=this.value;render()">${as.map(x => `<option value="${x.id}" ${x.id === UI.raid ? 'selected' : ''}>${esc(x.title)} (${fmtDate(x.date)})</option>`).join('')}</select></label><label>Class<select onchange="UI.racid=this.value;render()"><option value="">All classes that sat</option>${a ? a.classIds.map(i => byId(DB.classes, i)).filter(Boolean).map(c => `<option value="${c.id}" ${c.id === UI.racid ? 'selected' : ''}>${esc(c.name)}</option>`).join('') : ''}</select></label>`; }
+  if (['cov', 'help'].includes(t)) ctl += `<label class="chk" style="align-self:end"><input type="checkbox" ${UI.rall ? 'checked' : ''} onchange="UI.rall=this.checked;render()">All my classes</label>`;
+  if (['att', 'cov', 'msglog'].includes(t)) ctl += `<label>From<input type="date" value="${UI.rfrom}" onchange="UI.rfrom=this.value;render()"></label><label>To<input type="date" value="${UI.rto}" onchange="UI.rto=this.value;render()"></label>`;
+  const r = buildReport(); UI.rland = !!r.land;
+  $('#main').innerHTML = `<h2>Reports</h2><div class="card"><label>Report<select onchange="UI.rtype=this.value;render()">${RTYPES.map(x => `<option value="${x[0]}" ${x[0] === t ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>
+   <div class="grid2" style="margin-top:8px">${ctl}</div>
+   <div class="row wrap"><button class="btn pri" onclick="doPrint($('#rp').innerHTML,UI.rland)">🖨️ Print / Save as PDF</button><button class="btn" onclick="exportCSV('#rp','report')">Export CSV</button></div>
+   <p class="mu">Printouts are in ${DB.settings.lang === 'en' ? 'English' : 'Kiswahili'} (change in Settings). In the print window choose “Save as PDF”.</p></div>
+  <div class="prev" id="rp">${r.html || '<p class="mu">Nothing to show yet.</p>'}</div>`;
+};
+
+/* =====================================================================
+   SECTION J: MESSAGES TO PARENTS (WhatsApp / SMS links, no paid service)
+   ===================================================================== */
+const MFILTERS = [['all', 'Everyone in the class'], ['absent', 'Absent on a date'], ['F', 'Term grade F'], ['DF', 'Term grade D or F'], ['A', 'Term grade A'], ['att75', 'Attendance below 75%'], ['ns', 'Not submitted (chosen assessment)'], ['sat', 'Did the chosen assessment'], ['one', 'One student']];
+function mState() { return UI.m = Object.assign({ tpl: 'absence', cid: '', filter: 'all', date: today(), aid: '', sid: '', free: '' }, UI.m || {}); }
+function msgTargets(m) {
+  const l = DB.students.filter(s => !m.cid || s.classId === m.cid).sort(byName), a = byId(DB.assessments, m.aid), tmk = s => termMark(s.id).mark;
+  switch (m.filter) {
+    case 'one': return DB.students.filter(s => s.id === m.sid);
+    case 'absent': { const ids = new Set(); DB.attendance.filter(s => s.date === m.date).forEach(s => Object.keys(s.marks).forEach(k => { if (s.marks[k] === 'A') ids.add(k); })); return l.filter(s => ids.has(s.id)); }
+    case 'F': return l.filter(s => tmk(s) != null && tmk(s) < 30);
+    case 'DF': return l.filter(s => tmk(s) != null && tmk(s) < 45);
+    case 'A': return l.filter(s => tmk(s) != null && tmk(s) >= 75);
+    case 'att75': return l.filter(s => { const p = attSummary(s.id).pct; return p != null && p < 75; });
+    case 'ns': return a ? l.filter(s => a.classIds.includes(s.classId) && markOf(a, s.id).st === 'NS') : [];
+    case 'sat': return a ? l.filter(s => a.classIds.includes(s.classId) && markOf(a, s.id).st !== 'ABS') : [];
+  }
+  return a ? l.filter(s => a.classIds.includes(s.classId)) : l;
+}
+function msgText(m, sid) { const t = byId(DB.settings.templates, m.tpl) || DB.settings.templates[0]; return fillTemplate(T(t.sw, t.en || t.sw), msgContext(sid, { aid: m.aid, date: m.filter === 'absent' || m.tpl === 'absence' ? m.date : null, free: m.free })); }
+function buildQueue() {
+  const m = mState(), tg = msgTargets(m);
+  UI.queue = { i: 0, items: tg.filter(s => normPhone(s.phone)).map(s => ({ sid: s.id, phone: normPhone(s.phone), text: msgText(m, s.id), method: '' })), nophone: tg.filter(s => !normPhone(s.phone)).map(s => s.name), sent: 0, skipped: 0 };
+  if (!tg.length) { UI.queue = null; toast('No students match this group'); }
+}
+function msgAbsent(sid, date) { UI.m = { tpl: 'absence', filter: 'one', sid, date, cid: '', aid: '', free: '' }; buildQueue(); go('msgs', { mtab: 'send' }); }
+function msgOne(sid) { UI.m = { tpl: 'term', filter: 'one', sid, date: today(), cid: byId(DB.students, sid).classId, aid: '', free: '' }; UI.queue = null; go('msgs', { mtab: 'send' }); }
+VIEWS.msgs = function () {
+  UI.mtab = UI.mtab || 'send';
+  $('#main').innerHTML = '<h2>Messages to parents</h2>' + tabs('mtab', [['send', 'Send'], ['log', 'Message log (' + DB.messages.length + ')']]) + (UI.mtab === 'log' ? msgLog() : UI.queue ? queueHTML() : msgCompose());
+};
+function msgCompose() {
+  const m = mState(), tg = msgTargets(m), ok = tg.filter(s => normPhone(s.phone)), set = (k, v) => `onchange="UI.m.${k}=this.value;render()"`;
+  const as = DB.assessments.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  return `<div class="card"><label>Message template<select ${set('tpl')}>${DB.settings.templates.map(t => `<option value="${t.id}" ${t.id === m.tpl ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
+   <div class="grid2"><label>Class<select ${set('cid')}>${classOpts(m.cid, 'All my classes')}</select></label><label>Send to<select ${set('filter')}>${MFILTERS.map(f => `<option value="${f[0]}" ${f[0] === m.filter ? 'selected' : ''}>${f[1]}</option>`).join('')}</select></label>
+   ${m.filter === 'one' ? `<label>Student<select ${set('sid')}><option value="">— choose —</option>${DB.students.filter(s => !m.cid || s.classId === m.cid).sort(byName).map(s => `<option value="${s.id}" ${s.id === m.sid ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}
+   ${m.filter === 'absent' || m.tpl === 'absence' ? `<label>Date<input type="date" value="${m.date}" ${set('date')}></label>` : ''}
+   <label>Assessment (for test results / missing work)<select ${set('aid')}><option value="">— none: use term results —</option>${as.map(a => `<option value="${a.id}" ${a.id === m.aid ? 'selected' : ''}>${esc(a.title)} (${fmtDate(a.date)})</option>`).join('')}</select></label></div>
+   ${m.tpl === 'general' ? `<label>Your announcement (replaces {ujumbe})<textarea ${set('free')}>${esc(m.free)}</textarea></label>` : ''}
+   <p><b>${ok.length}</b> parent(s) will get a personalised message${tg.length - ok.length ? ` • <span class="red">${tg.length - ok.length} without a valid phone number will be skipped</span>` : ''}.</p>
+   ${tg[0] ? `<div class="box" style="background:var(--pl);border-radius:10px;padding:10px"><small class="mu">Example (${esc(tg[0].name)}):</small><br>${esc(msgText(m, tg[0].id))}</div>` : ''}
+   <div class="row"><button class="btn pri blk" onclick="buildQueue();render()">Prepare messages →</button></div>
+   <p class="mu">Messages are in ${DB.settings.lang === 'en' ? 'English' : 'Kiswahili'}. Edit the templates in Settings.</p></div>`;
+}
+function queueHTML() {
+  const q = UI.queue, np = q.nophone.length ? `<div class="card"><b class="red">Skipped — no valid phone number (${q.nophone.length}):</b><br>${q.nophone.map(esc).join(', ')}</div>` : '';
+  if (q.i >= q.items.length) return `<div class="qbox"><h3>Finished ✓</h3><p>${q.sent} sent, ${q.skipped} skipped${q.items.length ? '' : ' — nobody in this group has a valid phone number'}.</p><button class="btn pri" onclick="UI.queue=null;render()">Done</button></div>` + np;
+  const it = q.items[q.i], st = byId(DB.students, it.sid);
+  return `<div class="qbox"><h3>Send ${q.i + 1} of ${q.items.length}</h3><div class="bar"><i style="width:${q.i / q.items.length * 100}%"></i></div>
+   <p><b>${esc(st.name)}</b> • ${esc(st.parent || 'Parent')} • +${it.phone}</p>
+   <textarea id="qtext" style="min-height:130px" oninput="UI.queue.items[UI.queue.i].text=this.value">${esc(it.text)}</textarea>
+   <div class="grid3" style="margin:8px 0"><button class="btn pri" onclick="qOpen('WhatsApp')">🟢 Open WhatsApp</button><button class="btn sec" onclick="qOpen('SMS')">✉️ Open SMS</button><button class="btn" onclick="qOpen('Copy')">📋 Copy message</button></div>
+   <p class="mu">After sending, come back here and tap Next.</p>
+   <div class="grid2"><button class="btn acc" onclick="qNext('sent')">✓ Sent — Next</button><button class="btn" onclick="qNext('skipped')">Skip</button></div>
+   <div class="row end"><button class="btn sm dan" onclick="if(confirm('Stop this queue?')){UI.queue=null;render()}">Stop queue</button></div></div>` + np;
+}
+function qOpen(method) {
+  const it = UI.queue.items[UI.queue.i]; it.method = method;
+  if (method === 'WhatsApp') window.open(waLink(it.phone, it.text), '_blank');
+  else if (method === 'SMS') window.location.href = smsLink(it.phone, it.text);
+  else copyText(it.text);
+}
+function copyText(t) {
+  const fb = () => { const e = $('#qtext') || document.createElement('textarea'); if (!e.parentNode) { e.value = t; document.body.appendChild(e); } e.select(); try { document.execCommand('copy'); toast('Copied'); } catch (x) { toast('Could not copy — select the text by hand'); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('Copied'), fb); else fb();
+}
+function qNext(status) {
+  const q = UI.queue, it = q.items[q.i], st = byId(DB.students, it.sid);
+  DB.messages.push({ id: uid(), date: today(), sid: it.sid, studentName: st.name, parent: st.parent, phone: '+' + it.phone, method: it.method || '-', text: it.text, status });
+  q[status]++; q.i++; save(); render();
+}
+function msgLog() {
+  const l = DB.messages.slice().reverse();
+  return `<div class="row wrap"><button class="btn sm pri" onclick="doPrint(repMsgLog('0000','9999'))">🖨️ Print / Save as PDF</button><button class="btn sm" onclick="exportCSV('#mlog','message-log')">CSV</button><button class="btn sm dan" onclick="if(confirm('Clear the whole message log?')){DB.messages=[];save();render()}">Clear log</button></div>
+  <div class="tw" id="mlog"><table class="tbl"><tr><th>Date</th><th>Student</th><th>Parent</th><th>Method</th><th>Status</th><th>Message</th></tr>${l.map(m => `<tr><td>${fmtDate(m.date)}</td><td>${esc(m.studentName)}</td><td>${esc(m.parent || '-')} ${esc(m.phone || '')}</td><td>${m.method}</td><td>${m.status}</td><td class="wrapc">${esc(m.text)}</td></tr>`).join('') || '<tr><td colspan="6">No messages yet</td></tr>'}</table></div>`;
+}
+
+/* =====================================================================
+   SECTION K: SETTINGS + DATA SAFETY
+   ===================================================================== */
+function setS(k, v) { DB.settings[k] = k === 'year' ? (+v || v) : v; save(); render(); }
+VIEWS.settings = function () {
+  const s = DB.settings, f = (k, l, t) => `<label>${l}<input type="${t || 'text'}" value="${esc(s[k])}" onchange="setS('${k}',this.value)"></label>`;
+  UI.te = byId(s.templates, UI.te) ? UI.te : s.templates[0].id; const tp = byId(s.templates, UI.te), wsum = s.categories.reduce((a, c) => a + (+c.weight || 0), 0), ba = backupAge();
+  $('#main').innerHTML = `<h2>Settings</h2>
+  <div class="card"><h3>Teacher &amp; school</h3><div class="grid2">${f('teacher', 'Teacher name')}${f('phone', 'Teacher phone', 'tel')}${f('school', 'School name')}${f('motto', 'School motto')}${f('address', 'Address')}${f('pobox', 'P.O. Box')}${f('hod', 'Head of department')}
+   <label>School logo (shown on printouts)<input type="file" accept="image/*" onchange="logoUp(this)"></label></div>${s.logo ? `<div class="row"><img src="${s.logo}" style="height:56px"><button class="btn sm dan" onclick="setS('logo','')">Remove logo</button></div>` : ''}</div>
+  <div class="card"><h3>Subject &amp; term</h3><div class="grid2">${f('subjectEn', 'Subject name (English)')}${f('subjectSw', 'Subject name (Kiswahili)')}
+   <label>Term<select onchange="setS('term',this.value)"><option value="I" ${s.term === 'I' ? 'selected' : ''}>Muhula I</option><option value="II" ${s.term === 'II' ? 'selected' : ''}>Muhula II</option></select></label>${f('year', 'Year', 'number')}${f('termStart', 'Term start date (week 1)', 'date')}
+   <label>Language of printouts and parent messages<select onchange="setS('lang',this.value)"><option value="sw" ${s.lang === 'sw' ? 'selected' : ''}>Kiswahili</option><option value="en" ${s.lang === 'en' ? 'selected' : ''}>English</option></select></label></div></div>
+  <div class="card"><h3>Classes / streams I teach</h3>${DB.classes.map(c => `<div class="li"><div class="grow"><b>${esc(c.name)}</b> <small>Form ${c.form} • ${studentsOf(c.id).length} students</small></div><button class="btn sm sec" onclick="classForm('${c.id}')">Rename / edit</button><button class="btn sm dan" onclick="classDel('${c.id}')">Delete</button></div>`).join('')}<button class="btn sm pri" onclick="classForm()">+ Add class</button></div>
+  <div class="card"><h3>Grading scale</h3><div class="tw"><table class="tbl"><tr><th>Grade</th><th>Marks</th><th>Remark</th></tr>${GRADES.map(g => `<tr><td>${gb(g)}</td><td>${g.min}–${g.max}</td><td>${g.sw}</td></tr>`).join('')}</table></div></div>
+  <div class="card"><h3>Assessment categories &amp; weights</h3>${s.categories.map((c, i) => `<div class="row"><input value="${esc(c.name)}" title="Name" onchange="setCat(${i},'name',this.value)" style="margin:0"><input value="${esc(c.sw || '')}" title="Kiswahili name" placeholder="Kiswahili" onchange="setCat(${i},'sw',this.value)" style="margin:0"><input type="number" value="${c.weight}" onchange="setCat(${i},'weight',this.value)" style="width:76px;margin:0"><button class="btn sm dan" onclick="catDel(${i})">✕</button></div>`).join('')}
+   <p class="${wsum === 100 ? 'mu' : 'red'}">Total weight: ${wsum}% ${wsum === 100 ? '✓' : '⚠ must be exactly 100%'}</p><button class="btn sm sec" onclick="DB.settings.categories.push({id:uid(),name:'New category',sw:'',weight:0});save();render()">+ Add category</button></div>
+  <div class="card"><h3>Message templates</h3><label>Template<select onchange="UI.te=this.value;render()">${s.templates.map(t => `<option value="${t.id}" ${t.id === UI.te ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
+   <label>Kiswahili<textarea onchange="byId(DB.settings.templates,UI.te).sw=this.value;save()">${esc(tp.sw)}</textarea></label><label>English<textarea onchange="byId(DB.settings.templates,UI.te).en=this.value;save()">${esc(tp.en)}</textarea></label>
+   <p class="mu">Placeholders: {jina_mwanafunzi} {jina_mzazi} {kidato} {somo} {alama} {gredi} {nafasi} {jumla} {mahudhurio} {tarehe} {mwalimu} {shule} {tathmini} {ujumbe}</p>
+   <button class="btn sm" onclick="if(confirm('Reset ALL templates to the original text?')){DB.settings.templates=DEF_TEMPLATES();save();render()}">Reset templates</button></div>
+  <div class="card"><h3>Data safety</h3><p class="mu">Everything is stored in this browser on this device. Back up often and keep the file somewhere safe (e.g. send it to yourself on WhatsApp or email). Last backup: <b>${ba == null ? 'never' : ba === 0 ? 'today' : ba + ' day(s) ago'}</b></p>
+   <div class="short"><button class="btn pri" onclick="exportBackup()">💾 Export backup</button><label class="btn sec" style="margin:0">📂 Import backup<input type="file" accept=".json,application/json" class="hid" onchange="importBackup(this)"></label>
+   <button class="btn acc" onclick="newTerm()">🗓️ Start new term</button><button class="btn" onclick="loadDemo()">Load demo data</button><button class="btn dan" onclick="clearAll()">Clear all data</button></div>
+   ${DB.archives.length ? `<h4>Archived terms</h4>${DB.archives.map((a, i) => `<div class="li"><div class="grow"><b>Muhula ${a.term} ${a.year}</b> <small>archived ${fmtDate(a.date)} • ${a.data.assessments.length} assessments, ${a.data.attendance.length} registers</small></div><button class="btn sm sec" onclick="download('archive-${a.term}-${a.year}.json',JSON.stringify(DB.archives[${i}]),'application/json')">Download</button><button class="btn sm dan" onclick="if(confirm('Delete this archive for good?')){DB.archives.splice(${i},1);save();render()}">✕</button></div>`).join('')}` : ''}</div>`;
+};
+function setCat(i, k, v) { DB.settings.categories[i][k] = k === 'weight' ? (+v || 0) : v; save(); render(); }
+function catDel(i) {
+  const c = DB.settings.categories[i]; if (DB.assessments.some(a => a.catId === c.id)) return toast('This category has assessments — move or delete them first');
+  if (DB.settings.categories.length < 2 || !confirm('Delete this category?')) return; DB.settings.categories.splice(i, 1); save(); render();
+}
+function logoUp(inp) {
+  const file = inp.files[0]; if (!file) return; const r = new FileReader();
+  r.onload = () => { const img = new Image(); img.onload = () => { const k = Math.min(1, 240 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = img.width * k; cv.height = img.height * k; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); setS('logo', cv.toDataURL('image/png')); }; img.src = r.result; };
+  r.readAsDataURL(file);
+}
+function exportBackup() { DB.lastBackup = new Date().toISOString(); save(); download('subject-teacher-backup-' + today() + '.json', JSON.stringify(DB), 'application/json'); toast('Backup file saved to Downloads'); render(); }
+function importBackup(inp) {
+  const file = inp.files[0]; if (!file) return; const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result); if (!d || !d.settings || !Array.isArray(d.students) || !Array.isArray(d.classes)) throw new Error('not a backup file');
+      if (!confirm(`Import this backup (${d.students.length} students, ${d.classes.length} classes)? It will REPLACE everything now in the app.`)) return;
+      const b = blankDB(); for (const k in b) if (d[k] == null) d[k] = b[k]; for (const k in b.settings) if (d.settings[k] == null) d.settings[k] = b.settings[k];
+      DB = d; save(); go('dash'); toast('Backup imported');
+    } catch (e) { toast('This file is not a valid backup'); }
+  };
+  r.readAsText(file); inp.value = '';
+}
+function newTerm() {
+  const s = DB.settings;
+  if (!confirm(`Start a new term? Assessments, attendance, lesson log, coverage and messages of Muhula ${s.term} ${s.year} will be archived. Students and topics stay.`)) return;
+  if (!confirm('Have you exported a backup first? Tap OK to continue.')) return;
+  DB.archives.push({ term: s.term, year: s.year, date: today(), data: { assessments: DB.assessments, attendance: DB.attendance, lessons: DB.lessons, coverage: DB.coverage, messages: DB.messages, comments: DB.comments } });
+  Object.assign(DB, { assessments: [], attendance: [], lessons: [], coverage: {}, messages: [], comments: {} });
+  if (s.term === 'I') s.term = 'II'; else { s.term = 'I'; s.year = (+s.year || new Date().getFullYear()) + 1; } s.termStart = '';
+  save(); go('dash'); toast('New term started: Muhula ' + s.term + ' ' + s.year);
+}
+function clearAll() {
+  if (!confirm('Clear ALL data (students, marks, attendance, settings)? This cannot be undone.')) return; if (!confirm('Are you really sure? Export a backup first if in doubt.')) return;
+  DB = blankDB(); save(); go('dash');
+}
+
+/* ---------- demo data ---------- */
+function loadDemo() {
+  if (hasData() && !confirm('Load demo data? It will REPLACE the data now in the app.')) return;
+  let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, cl = (x, a, b) => Math.max(a, Math.min(b, x));
+  const d = blankDB(), s0 = DB.settings, td = today();
+  Object.assign(d.settings, { teacher: s0.teacher || 'Rehema J. Mushi', phone: s0.phone || '0712 345 678', school: s0.school || 'Shule ya Sekondari Mfano', motto: s0.motto || 'Elimu ni Ufunguo wa Maisha', address: s0.address || 'Dodoma', pobox: s0.pobox || '123', hod: s0.hod || 'Mwl. P. Lyimo', logo: s0.logo, subjectEn: s0.subjectEn, subjectSw: s0.subjectSw, lang: s0.lang, termStart: mondayOf(addDays(td, -42)) });
+  d.classes = [{ id: 'c2a', name: 'Form 2A', form: 2, days: [1, 3, 5] }, { id: 'c2b', name: 'Form 2B', form: 2, days: [2, 4, 5] }];
+  const names = [['Juma Hamisi', 'M'], ['Neema Joseph', 'F'], ['Baraka Mwakyusa', 'M'], ['Rehema Bakari', 'F'], ['Emmanuel Massawe', 'M'], ['Zawadi Mushi', 'F'], ['Hassan Omary', 'M'], ['Amina Rashidi', 'F'], ['Daudi Mollel', 'M'], ['Upendo Mrema', 'F'],
+    ['Godfrey Kimaro', 'M'], ['Fatuma Selemani', 'F'], ['Said Athumani', 'M'], ['Grace Shayo', 'F'], ['Petro Lyimo', 'M'], ['Halima Juma', 'F'], ['Elia Mwansasu', 'M'], ['Witness Kessy', 'F'], ['Ibrahim Salum', 'M'], ['Mwanaidi Abdallah', 'F']];
+  const ab = {};
+  names.forEach((n, i) => { const id = 's' + i; ab[id] = 22 + R() * 68; d.students.push({ id, name: n[0], adm: 'S.' + (1001 + i), gender: n[1], classId: i < 10 ? 'c2a' : 'c2b', parent: (i % 2 ? 'Bi. ' : 'Bw. ') + n[0].split(' ')[1], phone: i % 4 === 3 ? '' : '07' + String(10000000 + Math.floor(R() * 89999999)), notes: [] }); });
+  ab.s3 = 24; ab.s14 = 27; ab.s1 = 88;
+  [['Classification of Living Things', 1, ['Kingdom Fungi', 'Kingdom Plantae']], ['Nutrition', 3, ['Nutrition in mammals', 'Nutrition in plants', 'Food processing and preservation']], ['Balance of Nature', 5, ['The natural environment', 'Food chains and food webs']], ['Transport of Materials in Living Things', 7, ['Diffusion, osmosis and mass flow', 'Transport in mammals', 'Transport in plants']], ['Gaseous Exchange and Respiration', 9, ['Gaseous exchange in mammals', 'Respiration']]]
+    .forEach((t, i) => d.topics.push({ id: 't' + (i + 1), form: 2, title: t[0], week: t[1], subs: t[2], order: i + 1 }));
+  d.topics.push({ id: 't9', form: 1, title: 'Introduction to Biology', week: 1, subs: ['Basic concepts and terminology', 'Scientific processes'], order: 9 });
+  const mk = (id, title, catId, off, max, topicIds, qs) => {
+    const a = { id, title, catId, classIds: ['c2a', 'c2b'], date: addDays(td, off), max, topicIds, questions: qs || [], marks: {}, qm: {} };
+    d.students.forEach(s => { const p = () => cl(ab[s.id] + (R() - .5) * 26, 2, 100); if (qs) { a.qm[s.id] = qs.map(q => Math.round(p() / 100 * q.max)); a.marks[s.id] = a.qm[s.id].reduce((x, y) => x + y, 0); } else a.marks[s.id] = Math.round(p() / 100 * max); });
+    d.assessments.push(a); return a;
+  };
+  const q5 = (m, ts) => ts.map((t, i) => ({ label: 'Q' + (i + 1), max: m, topicId: t }));
+  const hw1 = mk('a1', 'Homework 1', 'hw', -38, 20, ['t1']), hw2 = mk('a2', 'Classwork 2', 'hw', -24, 10, ['t2']);
+  mk('a3', 'Quiz 1', 'quiz', -33, 20, ['t1', 't2'], q5(4, ['t1', 't1', 't1', 't2', 't2'])); const qz2 = mk('a4', 'Test 2', 'quiz', -17, 30, ['t3']);
+  const pj1 = mk('a5', 'Assignment: Food tests', 'proj', -27, 50, ['t2']), pj2 = mk('a6', 'Project: Food web poster', 'proj', -12, 25, ['t3']);
+  mk('a7', 'Midterm Test', 'mid', -9, 100, ['t1', 't2', 't3'], q5(20, ['t1', 't2', 't2', 't3', 't3'])); mk('a8', 'Terminal Examination', 'term', -2, 100, ['t1', 't2', 't3', 't4']);
+  delete hw1.marks.s5; delete qz2.marks.s12; hw2.marks.s7 = 'NS'; pj2.marks.s16 = 'NS'; delete pj1.marks.s8; delete pj2.marks.s8; // ABS / Not submitted examples (s8 gets an asterisk)
+  for (let i = 14; i >= 1; i--) { const dt = addDays(td, -i), dow = new Date(dt + 'T12:00:00').getDay(); d.classes.forEach(c => { if (!c.days.includes(dow)) return; const ses = { id: uid(), classId: c.id, date: dt, period: c.id === 'c2a' ? 2 : 4, marks: {} }; d.students.filter(s => s.classId === c.id).forEach(s => { const r = R(), lowA = s.id === 's3' || s.id === 's17'; ses.marks[s.id] = r < (lowA ? .45 : .05) ? 'A' : r < (lowA ? .5 : .09) ? 'L' : r < (lowA ? .55 : .12) ? 'E' : 'P'; }); d.attendance.push(ses); }); }
+  d.coverage = { c2a: { t1: { status: 'C', date: addDays(td, -30) }, t2: { status: 'C', date: addDays(td, -16) }, t3: { status: 'C', date: addDays(td, -4) }, t4: { status: 'I', date: '' } }, c2b: { t1: { status: 'C', date: addDays(td, -28) }, t2: { status: 'C', date: addDays(td, -11) }, t3: { status: 'I', date: '' } } };
+  d.attendance.slice(-4).forEach((ses, i) => d.lessons.push({ id: 'l' + i, date: ses.date, classId: ses.classId, period: ses.period, topicId: ses.classId === 'c2a' ? 't4' : 't3', sub: ses.classId === 'c2a' ? 'Diffusion, osmosis and mass flow' : 'Food chains and food webs', taught: ses.classId === 'c2a' ? 'Meaning of diffusion and osmosis; potato strip experiment.' : 'Constructing food chains and food webs from a local habitat.', homework: i % 2 ? 'Exercise 3, questions 1–5' : '', notes: '' }));
+  d.students[3].notes.push({ id: 'n1', date: addDays(td, -6), text: 'Misses many lessons. Parent to be called.' });
+  DB = d; UI.queue = null; save(); go('dash'); toast('Demo data loaded');
+}
+
+/* =====================================================================
+   SECTION L: START
+   ===================================================================== */
+DB = load();
+render();
+
+/* ---------- installable app (only active when the page is served from a website, not from a local file) ---------- */
+let installEvt = null;
+function installApp() { if (!installEvt) return; installEvt.prompt(); installEvt = null; $('#inst').classList.add('hid'); }
+if (location.protocol.indexOf('http') === 0) {
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#inst').classList.remove('hid'); });
+  window.addEventListener('appinstalled', () => { $('#inst').classList.add('hid'); toast('App installed ✓'); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.error(e));
+  /* ask the browser not to clear this app's data automatically */
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+</script>
+</body>
+</html>
