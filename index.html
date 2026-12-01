@@ -20,8 +20,10 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-s
 h2{margin:4px 0 12px;font-size:22px}h3{margin:0 0 8px;font-size:17px}h4{margin:14px 0 6px}
 p{margin:6px 0}.mu{color:var(--mu);font-size:14px}.hid{display:none!important}.c{text-align:center}.r{text-align:right}
 .red{color:var(--red);font-weight:700}.low{background:var(--redl)!important;color:var(--red)}
-#top{position:sticky;top:0;z-index:20;background:var(--p);color:#fff;padding:11px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-#top b{font-size:17px}#top span{font-size:13px;opacity:.9}
+#top{position:sticky;top:0;z-index:20;background:var(--p);color:#fff;padding:9px 12px 9px 14px;display:flex;align-items:center;gap:10px;min-height:52px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.ttl{display:flex;flex-direction:column;min-width:0;line-height:1.25}.ttl b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sub{font-size:12.5px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{margin-left:auto;display:flex;gap:8px;flex:0 0 auto}
+@media(min-width:900px){#nav{top:52px!important}}
 #nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--bd);display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch}
 #nav button{flex:0 0 auto;min-width:74px;padding:7px 6px 8px;border:0;background:none;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
 #nav .ic{font-size:21px;line-height:1.2}
@@ -94,10 +96,31 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 .rep .rf{margin-top:10px;font-size:10.5px;color:#444;border-top:1px solid #999;padding-top:3px}
 .rep .lowp{color:#c0392b;font-weight:700}.rep .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .rep svg.ch{max-width:520px}
+
+/* ---------- PIN lock screen ---------- */
+#lock{position:fixed;inset:0;z-index:40;background:linear-gradient(160deg,#0e6b55,#073d31);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.lk{width:100%;max-width:330px;text-align:center}
+.lkicon svg{width:78px;height:78px;border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.lkt{font-size:21px;font-weight:700;margin-top:12px}.lks{opacity:.85;margin:4px 0 20px}
+#lkDots{display:flex;gap:14px;justify-content:center;margin:6px 0}
+#lkDots i{width:15px;height:15px;border-radius:50%;border:2px solid #fff;display:block;transition:background .15s}
+#lkDots i.on{background:#fff}
+.lkm{min-height:40px;font-size:14px;color:#ffd58a;margin:10px 0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;justify-items:center}
+.pad button{width:74px;height:74px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:28px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pad button:active{background:rgba(255,255,255,.34)}
+.pad button.tx{background:none;font-size:15px}
+#lock.busy .pad,#lock.waiting .pad{opacity:.35;pointer-events:none}
+#lock.shake .lk{animation:shk .4s}
+@keyframes shk{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.rcode{font:700 25px/1.3 ui-monospace,Consolas,monospace;letter-spacing:3px;text-align:center;background:var(--pl);color:var(--pd);border:2px dashed var(--p);border-radius:12px;padding:14px 8px;margin:12px 0}
+.hbtn{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:8px;padding:6px 11px;font-size:15px;font-weight:700;cursor:pointer}
+.sec-card{border-left:4px solid var(--p)}
+.btn[disabled]{opacity:.6;cursor:wait}
 #printArea{display:none}
 @media screen{.rep .cmt{background:#fffbe6}}
 @media print{
- #app,#modal,#toast{display:none!important}#printArea{display:block}
+ #app,#modal,#toast,#lock{display:none!important}#printArea{display:block}
  body{background:#fff}.noprint{display:none!important}.rep{min-width:0}
  .page{page-break-after:always}.page:last-child{page-break-after:auto}
  .rep tr,.rep .box,.rep svg{page-break-inside:avoid}
@@ -107,12 +130,13 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 </head>
 <body>
 <div id="app">
- <header id="top"><b>Subject Teacher System</b><span id="sub"></span><button id="inst" class="hid" onclick="installApp()" style="margin-left:auto;border:0;border-radius:8px;padding:7px 12px;font-weight:700;background:#e8a13a;color:#2b1d00">⬇ Install app</button></header>
+ <header id="top"><div class="ttl"><b>Subject Teacher System</b><span id="sub"></span></div><span class="hb"><button id="inst" class="hid hbtn" onclick="installApp()" style="background:#e8a13a;color:#2b1d00">⬇ Install</button><button id="lockBtn" class="hid hbtn" onclick="lockNow()" title="Lock now" aria-label="Lock now">🔒</button></span></header>
  <nav id="nav"></nav>
  <main id="main"></main>
 </div>
 <div id="modal" class="hid"><div class="mbox"><h3 id="mt"></h3><div id="mb"></div>
  <div class="row end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="mok">Save</button></div></div></div>
+<div id="lock" class="hid"><div class="lk"><div class="lkicon"><svg viewBox="0 0 512 512"><rect width="512" height="512" fill="#0e6b55"/><rect x="150" y="120" width="212" height="280" rx="22" fill="#fff"/><rect x="206" y="98" width="100" height="48" rx="14" fill="#e8a13a"/><path d="M186 214l24 24 44-48" fill="none" stroke="#0e6b55" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="272" y="206" width="60" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="274" width="146" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="320" width="34" height="46" rx="5" fill="#e8a13a"/><rect x="232" y="300" width="34" height="66" rx="5" fill="#0e6b55"/><rect x="278" y="334" width="34" height="32" rx="5" fill="#c0392b"/></svg></div><div class="lkt">Subject Teacher System</div><div class="lks" id="lkHello">Enter your PIN</div><div id="lkDots"></div><div class="lkm" id="lkMsg"></div><div class="pad"><button onclick="lkKey('1')">1</button><button onclick="lkKey('2')">2</button><button onclick="lkKey('3')">3</button><button onclick="lkKey('4')">4</button><button onclick="lkKey('5')">5</button><button onclick="lkKey('6')">6</button><button onclick="lkKey('7')">7</button><button onclick="lkKey('8')">8</button><button onclick="lkKey('9')">9</button><button class="tx" onclick="lkForgot()">Forgot?</button><button onclick="lkKey('0')">0</button><button class="tx" onclick="lkKey('del')" aria-label="Delete">⌫</button></div></div></div>
 <div id="toast"></div>
 <div id="printArea"></div>
 <script>
@@ -378,17 +402,29 @@ const NAV = [['dash', '🏠', 'Dashboard'], ['students', '👥', 'Students'], ['
   ['topics', '📚', 'Topics'], ['reports', '🖨️', 'Reports'], ['msgs', '💬', 'Messages'], ['settings', '⚙️', 'Settings']];
 const NAVOF = { profile: 'students', marks: 'assess' };
 
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY); if (!raw) return blankDB();
-    const d = JSON.parse(raw), b = blankDB();
-    for (const k in b) if (d[k] == null) d[k] = b[k];
-    for (const k in b.settings) if (d.settings[k] == null) d.settings[k] = b.settings[k];
-    return d;
-  } catch (e) { console.error(e); return blankDB(); }
+/* Fill in any fields that older versions of the data did not have */
+function migrate(d) {
+  const b = blankDB();
+  for (const k in b) if (d[k] == null) d[k] = b[k];
+  for (const k in b.settings) if (d.settings[k] == null) d.settings[k] = b.settings[k];
+  return d;
 }
+/* Keep a copy of unreadable data instead of overwriting it, so nothing is ever silently lost */
+function keepCopy(raw, why) { try { localStorage.setItem(KEY + '_rescue_' + Date.now(), raw); console.error('Data kept aside:', why); } catch (e) {} }
+function loadPlain() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY); if (!raw) return blankDB();
+    if (raw.startsWith('ENC1:')) throw new Error('encrypted data without a PIN record');
+    return migrate(JSON.parse(raw));
+  } catch (e) { if (raw) keepCopy(raw, e.message); toast('⚠ Saved data could not be read — a copy was kept. Import your latest backup.'); return blankDB(); }
+}
+/* Save the whole database. With a PIN, the data is encrypted before it is written (see SECTION M). */
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(DB)); }
+  if (SEC.locked) return;                    // never write while the lock screen is showing
+  let json; try { json = JSON.stringify(DB); } catch (e) { console.error(e); return; }
+  if (SEC.lock && SEC.dk) { SEC.pending = json; pump(); return; }
+  try { localStorage.setItem(KEY, json); }
   catch (e) { console.error(e); toast('⚠ Could not save (storage full?). Export a backup now.'); }
 }
 function go(view, params) { Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
@@ -396,12 +432,14 @@ function render() {
   const v = UI.view, cur = NAVOF[v] || v, s = DB.settings;
   $('#nav').innerHTML = NAV.map(n => `<button class="${cur === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span class="ic">${n[1]}</span>${n[2]}</button>`).join('');
   $('#sub').textContent = `${s.subjectEn} • Muhula ${s.term} ${s.year}`;
+  $('#lockBtn').classList.toggle('hid', !SEC.lock);
   try { VIEWS[v](); } catch (e) { console.error(e); $('#main').innerHTML = `<div class="card">Sorry, this page could not be shown: ${esc(e.message)}</div>`; }
 }
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 function modal(title, html, onOk, okLabel) {
   $('#mt').textContent = title; $('#mb').innerHTML = html; $('#mok').textContent = okLabel || 'Save';
+  $('#mok').disabled = false; $('#mok').previousElementSibling.classList.remove('hid');
   $('#mok').onclick = () => { if (onOk() !== false) closeModal(); };
   $('#modal').classList.remove('hid');
 }
@@ -1108,7 +1146,7 @@ function setS(k, v) { DB.settings[k] = k === 'year' ? (+v || v) : v; save(); ren
 VIEWS.settings = function () {
   const s = DB.settings, f = (k, l, t) => `<label>${l}<input type="${t || 'text'}" value="${esc(s[k])}" onchange="setS('${k}',this.value)"></label>`;
   UI.te = byId(s.templates, UI.te) ? UI.te : s.templates[0].id; const tp = byId(s.templates, UI.te), wsum = s.categories.reduce((a, c) => a + (+c.weight || 0), 0), ba = backupAge();
-  $('#main').innerHTML = `<h2>Settings</h2>
+  $('#main').innerHTML = `<h2>Settings</h2>${securityCard()}
   <div class="card"><h3>Teacher &amp; school</h3><div class="grid2">${f('teacher', 'Teacher name')}${f('phone', 'Teacher phone', 'tel')}${f('school', 'School name')}${f('motto', 'School motto')}${f('address', 'Address')}${f('pobox', 'P.O. Box')}${f('hod', 'Head of department')}
    <label>School logo (shown on printouts)<input type="file" accept="image/*" onchange="logoUp(this)"></label></div>${s.logo ? `<div class="row"><img src="${s.logo}" style="height:56px"><button class="btn sm dan" onclick="setS('logo','')">Remove logo</button></div>` : ''}</div>
   <div class="card"><h3>Subject &amp; term</h3><div class="grid2">${f('subjectEn', 'Subject name (English)')}${f('subjectSw', 'Subject name (Kiswahili)')}
@@ -1122,10 +1160,11 @@ VIEWS.settings = function () {
    <label>Kiswahili<textarea onchange="byId(DB.settings.templates,UI.te).sw=this.value;save()">${esc(tp.sw)}</textarea></label><label>English<textarea onchange="byId(DB.settings.templates,UI.te).en=this.value;save()">${esc(tp.en)}</textarea></label>
    <p class="mu">Placeholders: {jina_mwanafunzi} {jina_mzazi} {kidato} {somo} {alama} {gredi} {nafasi} {jumla} {mahudhurio} {tarehe} {mwalimu} {shule} {tathmini} {ujumbe}</p>
    <button class="btn sm" onclick="if(confirm('Reset ALL templates to the original text?')){DB.settings.templates=DEF_TEMPLATES();save();render()}">Reset templates</button></div>
-  <div class="card"><h3>Data safety</h3><p class="mu">Everything is stored in this browser on this device. Back up often and keep the file somewhere safe (e.g. send it to yourself on WhatsApp or email). Last backup: <b>${ba == null ? 'never' : ba === 0 ? 'today' : ba + ' day(s) ago'}</b></p>
+  <div class="card"><h3>Data safety</h3><p class="mu">Everything is stored in this browser on this device. Back up often and keep the file somewhere safe (e.g. send it to yourself on WhatsApp or email). Last backup: <b>${ba == null ? 'never' : ba === 0 ? 'today' : ba + ' day(s) ago'}</b></p><p class="mu">🔐 The backup file is <b>not</b> protected by your PIN — keep it private.</p>
    <div class="short"><button class="btn pri" onclick="exportBackup()">💾 Export backup</button><label class="btn sec" style="margin:0">📂 Import backup<input type="file" accept=".json,application/json" class="hid" onchange="importBackup(this)"></label>
    <button class="btn acc" onclick="newTerm()">🗓️ Start new term</button><button class="btn" onclick="loadDemo()">Load demo data</button><button class="btn dan" onclick="clearAll()">Clear all data</button></div>
-   ${DB.archives.length ? `<h4>Archived terms</h4>${DB.archives.map((a, i) => `<div class="li"><div class="grow"><b>Muhula ${a.term} ${a.year}</b> <small>archived ${fmtDate(a.date)} • ${a.data.assessments.length} assessments, ${a.data.attendance.length} registers</small></div><button class="btn sm sec" onclick="download('archive-${a.term}-${a.year}.json',JSON.stringify(DB.archives[${i}]),'application/json')">Download</button><button class="btn sm dan" onclick="if(confirm('Delete this archive for good?')){DB.archives.splice(${i},1);save();render()}">✕</button></div>`).join('')}` : ''}</div>`;
+   ${DB.archives.length ? `<h4>Archived terms</h4>${DB.archives.map((a, i) => `<div class="li"><div class="grow"><b>Muhula ${a.term} ${a.year}</b> <small>archived ${fmtDate(a.date)} • ${a.data.assessments.length} assessments, ${a.data.attendance.length} registers</small></div><button class="btn sm sec" onclick="download('archive-${a.term}-${a.year}.json',JSON.stringify(DB.archives[${i}]),'application/json')">Download</button><button class="btn sm dan" onclick="if(confirm('Delete this archive for good?')){DB.archives.splice(${i},1);save();render()}">✕</button></div>`).join('')}` : ''}</div>
+  <div class="card"><h3>About</h3><p class="mu">Subject Teacher System v${APP_VERSION} • works offline • your data stays on this device${location.protocol.indexOf('http') === 0 ? '' : ' • opened as a file (install from the web address for the full app)'}.</p></div>`;
 };
 function setCat(i, k, v) { DB.settings.categories[i][k] = k === 'weight' ? (+v || 0) : v; save(); render(); }
 function catDel(i) {
@@ -1144,8 +1183,7 @@ function importBackup(inp) {
     try {
       const d = JSON.parse(r.result); if (!d || !d.settings || !Array.isArray(d.students) || !Array.isArray(d.classes)) throw new Error('not a backup file');
       if (!confirm(`Import this backup (${d.students.length} students, ${d.classes.length} classes)? It will REPLACE everything now in the app.`)) return;
-      const b = blankDB(); for (const k in b) if (d[k] == null) d[k] = b[k]; for (const k in b.settings) if (d.settings[k] == null) d.settings[k] = b.settings[k];
-      DB = d; save(); go('dash'); toast('Backup imported');
+      DB = migrate(d); save(); go('dash'); toast('Backup imported');
     } catch (e) { toast('This file is not a valid backup'); }
   };
   r.readAsText(file); inp.value = '';
@@ -1160,8 +1198,8 @@ function newTerm() {
   save(); go('dash'); toast('New term started: Muhula ' + s.term + ' ' + s.year);
 }
 function clearAll() {
-  if (!confirm('Clear ALL data (students, marks, attendance, settings)? This cannot be undone.')) return; if (!confirm('Are you really sure? Export a backup first if in doubt.')) return;
-  DB = blankDB(); save(); go('dash');
+  if (!confirm('Clear ALL data (students, marks, attendance, settings' + (SEC.lock ? ' and your PIN' : '') + ')? This cannot be undone.')) return; if (!confirm('Are you really sure? Export a backup first if in doubt.')) return;
+  pinForget(); DB = blankDB(); save(); go('dash');
 }
 
 /* ---------- demo data ---------- */
@@ -1197,11 +1235,6 @@ function loadDemo() {
   DB = d; UI.queue = null; save(); go('dash'); toast('Demo data loaded');
 }
 
-/* =====================================================================
-   SECTION L: START
-   ===================================================================== */
-DB = load();
-render();
 
 /* ---------- installable app (only active when the page is served from a website, not from a local file) ---------- */
 let installEvt = null;
@@ -1213,6 +1246,231 @@ if (location.protocol.indexOf('http') === 0) {
   /* ask the browser not to clear this app's data automatically */
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
+
+/* =====================================================================
+   SECTION M: PIN LOCK + ENCRYPTION
+   - The data is encrypted with a random 256-bit key (AES-GCM).
+   - That key is stored twice, each copy locked with a key derived (PBKDF2-SHA256)
+     from (a) the PIN and (b) the recovery code. Wrong PIN = the key cannot be opened.
+   - localStorage[KEY] holds 'ENC1:{iv,ct}' when a PIN is set, plain JSON otherwise.
+   Write order is chosen so a crash at any moment never leaves data unreadable.
+   ===================================================================== */
+const APP_VERSION = '2.0.0';
+const LOCKKEY = 'subjectTeacherSystem_lock_v1', TRYKEY = 'subjectTeacherSystem_tries_v1', ITER = 150000;
+const SEC = { lock: null, dk: null, raw: null, pending: null, writing: null, locked: false, last: Date.now(), pin: '' };
+const enc8 = new TextEncoder(), dec8 = new TextDecoder();
+const b64 = u => { let s = ''; const a = new Uint8Array(u); for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+function cryptoOK() { return !!(globalThis.crypto && crypto.subtle && globalThis.isSecureContext !== false); }
+async function kdf(secret, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', enc8.encode(secret), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function aesEnc(key, bytes) { const iv = rand(12); return { iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes)) }; }
+async function aesDec(key, o) { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(o.iv) }, key, unb64(o.ct))); }
+async function wrapWith(secret, raw, iter) { const salt = rand(16); return Object.assign({ salt: b64(salt) }, await aesEnc(await kdf(secret, salt, iter), raw)); }
+async function unwrapWith(secret, w, iter) { return aesDec(await kdf(secret, unb64(w.salt), iter), w); } // throws on a wrong secret
+const importDK = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+/* Recovery code: 12 characters without look-alikes (no 0/O, 1/I), shown as XXXX-XXXX-XXXX */
+const RC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newCode() { const r = rand(12); let s = ''; for (let i = 0; i < 12; i++) s += RC[r[i] & 31]; return s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8); }
+const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function readLock() { try { const r = localStorage.getItem(LOCKKEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function writeLock() { localStorage.setItem(LOCKKEY, JSON.stringify(SEC.lock)); }
+
+/* Encrypted writes run one at a time; the newest pending copy always wins */
+function pump() {
+  if (SEC.writing) return SEC.writing;
+  if (SEC.pending == null || !SEC.dk) return Promise.resolve();
+  const p = (async () => {
+    while (SEC.pending != null && SEC.dk) {
+      const j = SEC.pending, dk = SEC.dk; SEC.pending = null;
+      try { localStorage.setItem(KEY, 'ENC1:' + JSON.stringify(await aesEnc(dk, enc8.encode(j)))); }
+      catch (e) { console.error(e); toast('⚠ Could not save (storage full?). Export a backup now.'); }
+    }
+  })();
+  SEC.writing = p;
+  p.finally(() => { if (SEC.writing === p) SEC.writing = null; if (SEC.pending != null && SEC.dk) pump(); });
+  return p;
+}
+/* Wait until every pending change is written */
+async function flush() { while (SEC.writing || (SEC.pending != null && SEC.dk)) await pump(); }
+
+/* ---------- wrong-attempt delays (kept across restarts) ---------- */
+function tries() { try { return JSON.parse(localStorage.getItem(TRYKEY)) || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } }
+function failTry() { const t = tries(); t.n++; if (t.n >= 5) t.until = Date.now() + Math.min(15 * 60e3, 30e3 * Math.pow(2, t.n - 5)); localStorage.setItem(TRYKEY, JSON.stringify(t)); return t; }
+function waitLeft() { return Math.max(0, Math.ceil((tries().until - Date.now()) / 1000)); }
+function okTry() { localStorage.removeItem(TRYKEY); }
+
+/* ---------- open the data with the key ---------- */
+async function openWith(raw) {
+  const dk = await importDK(raw), s = localStorage.getItem(KEY); let d, plain = false;
+  if (!s) d = blankDB();
+  else if (s.startsWith('ENC1:')) d = JSON.parse(dec8.decode(await aesDec(dk, JSON.parse(s.slice(5)))));
+  else { d = JSON.parse(s); plain = true; }   // PIN was just created and the first encrypted save had not finished
+  SEC.raw = raw; SEC.dk = dk; DB = migrate(d); SEC.locked = false; SEC.last = Date.now(); okTry();
+  if (SEC.lock.hello !== (DB.settings.teacher || '')) { SEC.lock.hello = DB.settings.teacher || ''; writeLock(); }
+  $('#lock').classList.add('hid'); $('#app').classList.remove('hid');
+  if (plain) save();
+  render();
+}
+
+/* ---------- lock screen ---------- */
+function showLock(msg) {
+  SEC.locked = true; SEC.pin = '';
+  $('#app').classList.add('hid'); $('#lock').classList.remove('hid');
+  $('#lkHello').textContent = SEC.lock.hello ? 'Karibu, ' + SEC.lock.hello : 'Enter your PIN';
+  $('#lkMsg').textContent = msg || ''; lkDots(); lkWait();
+}
+function lkDots() { const n = SEC.lock ? SEC.lock.len : 4; $('#lkDots').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < SEC.pin.length ? 'on' : ''}"></i>`).join(''); }
+let lkTimer = null;
+function lkWait() {
+  clearTimeout(lkTimer); const w = waitLeft(); $('#lock').classList.toggle('waiting', w > 0);
+  if (w > 0) { $('#lkMsg').textContent = `Too many wrong tries. Wait ${w >= 60 ? Math.ceil(w / 60) + ' min' : w + ' s'}.`; lkTimer = setTimeout(lkWait, 1000); }
+  else if (/^Too many/.test($('#lkMsg').textContent)) $('#lkMsg').textContent = '';
+}
+function lkKey(k) {
+  if (!SEC.locked || waitLeft() || $('#lock').classList.contains('busy')) return;
+  if (k === 'del') SEC.pin = SEC.pin.slice(0, -1);
+  else if (/^\d$/.test(k) && SEC.pin.length < SEC.lock.len) SEC.pin += k;
+  lkDots();
+  if (SEC.pin.length === SEC.lock.len) lkTry(SEC.pin);
+}
+async function lkTry(pin) {
+  const L = $('#lock'); L.classList.add('busy'); $('#lkMsg').textContent = 'Checking…';
+  let raw = null; try { raw = await unwrapWith(pin, SEC.lock.wPin, SEC.lock.iter); } catch (e) {}
+  L.classList.remove('busy'); SEC.pin = ''; lkDots();
+  if (!raw) {
+    const t = failTry(); L.classList.remove('shake'); void L.offsetWidth; L.classList.add('shake');
+    $('#lkMsg').textContent = 'Wrong PIN' + (t.n < 5 ? ` — ${5 - t.n} tr${5 - t.n === 1 ? 'y' : 'ies'} before a waiting time` : ''); lkWait(); return;
+  }
+  try { await openWith(raw); }
+  catch (e) { console.error(e); $('#lkMsg').textContent = '⚠ PIN is correct but the saved data could not be opened. Import your latest backup after resetting.'; }
+}
+/* Lock immediately: finish saving, then drop the data and the key from memory */
+async function lockNow() {
+  if (!SEC.lock || SEC.locked) return;
+  await flush(); SEC.dk = null; SEC.raw = null; DB = blankDB(); UI.queue = null;
+  closeModal(); $('#main').innerHTML = ''; $('#printArea').innerHTML = ''; showLock();
+}
+/* Auto-lock after N minutes without use (time away from the app counts too) */
+function idleCheck() { if (SEC.lock && !SEC.locked && SEC.lock.auto > 0 && Date.now() - SEC.last > SEC.lock.auto * 60e3) lockNow(); }
+
+/* ---------- forgot PIN ---------- */
+function lkForgot() {
+  modal('Forgot your PIN?', `<p>Type the <b>recovery code</b> you wrote down when you created the PIN.</p>
+   <label>Recovery code<input id="f_rc" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" style="text-transform:uppercase;letter-spacing:2px"></label>
+   <p class="mu">No recovery code? The only way back in is to erase the data on this phone and then import your latest backup file.</p>
+   <button class="btn sm dan" onclick="lkErase()">Erase all data on this phone</button>`, () => {
+    if (waitLeft()) { toast('Please wait before trying again'); return false; }
+    const code = normCode(val('f_rc')); if (code.length !== 12) { toast('The code has 12 letters/numbers'); return false; }
+    $('#mok').disabled = true; $('#mok').textContent = 'Checking…';
+    unwrapWith(code, SEC.lock.wRec, SEC.lock.iter).then(async raw => {
+      closeModal(); await openWith(raw); toast('Unlocked with the recovery code. Choose a new PIN.'); pinNew(true);
+    }).catch(() => { failTry(); toast('That recovery code is not correct'); lkWait(); $('#mok').disabled = false; $('#mok').textContent = 'Unlock'; });
+    return false;
+  }, 'Unlock');
+}
+function lkErase() {
+  if (!confirm('ERASE all students, marks, attendance and settings on this phone? This cannot be undone.')) return;
+  if (!confirm('Last check: do you have a backup file to import afterwards? Tap OK to erase.')) return;
+  localStorage.removeItem(KEY); localStorage.removeItem(LOCKKEY); okTry(); location.reload();
+}
+
+/* ---------- create / change / remove PIN (Settings → Security) ---------- */
+const pinFields = (a, b) => `<label>${a}<input id="f_p1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></label><label>${b}<input id="f_p2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></label>`;
+function weakPin(p) { return /^(\d)\1+$/.test(p) || '01234567890'.includes(p) || '09876543210'.includes(p) || ['1212', '2580', '1122', '2468', '1357'].includes(p); }
+function readNewPin() {
+  const a = val('f_p1'), b = val('f_p2');
+  if (!/^\d{4,8}$/.test(a)) { toast('The PIN must be 4 to 8 digits'); return null; }
+  if (a !== b) { toast('The two PINs are not the same'); return null; }
+  if (weakPin(a) && !confirm('This PIN is very easy to guess. Use it anyway?')) return null;
+  return a;
+}
+function busyBtn(t) { $('#mok').disabled = true; $('#mok').textContent = t || 'Please wait…'; }
+function pinSetup() {
+  if (!cryptoOK()) return toast('PIN lock needs the app opened from its web address (https)');
+  modal('Create a PIN', `<p class="mu">You will need this PIN every time you open the app. 6 digits are safer than 4.</p>${pinFields('New PIN (4–8 digits)', 'Type the PIN again')}`, () => {
+    const pin = readNewPin(); if (!pin) return false; busyBtn('Creating…');
+    (async () => {
+      const raw = rand(32), code = newCode();
+      const lock = { v: 1, iter: ITER, len: pin.length, auto: 5, hello: DB.settings.teacher || '', created: new Date().toISOString(),
+        wPin: await wrapWith(pin, raw, ITER), wRec: await wrapWith(normCode(code), raw, ITER) };
+      SEC.lock = lock; writeLock();                         // 1. PIN record first (plain data is still readable with it)
+      SEC.raw = raw; SEC.dk = await importDK(raw); save(); await flush();   // 2. then encrypt the data
+      closeModal(); render(); showCode(code, 'PIN created ✓');
+    })().catch(e => { console.error(e); toast('Could not create the PIN'); closeModal(); });
+    return false;
+  }, 'Create PIN');
+}
+function showCode(code, title) {
+  modal(title || 'Recovery code', `<p>This is your <b>recovery code</b>. If you forget your PIN, it is the <b>only</b> way to open the app without erasing your data.</p>
+   <div class="rcode">${code}</div><p class="mu">Write it on paper and keep it somewhere safe, away from your phone. It will not be shown again.</p>
+   <button class="btn sm sec" onclick="copyText('${code}')">📋 Copy code</button>`, () => {}, 'I have written it down');
+  $('#mok').previousElementSibling.classList.add('hid');
+}
+/* Ask for the current PIN, then run next() */
+function pinCheck(title, next) {
+  modal(title, `<label>Current PIN<input id="f_p0" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password"></label>`, () => {
+    if (waitLeft()) { toast('Too many wrong tries. Please wait.'); return false; }
+    busyBtn('Checking…');
+    unwrapWith(val('f_p0'), SEC.lock.wPin, SEC.lock.iter).then(() => { okTry(); closeModal(); next(); })
+      .catch(() => { failTry(); toast('Wrong PIN'); $('#mok').disabled = false; $('#mok').textContent = 'Continue'; });
+    return false;
+  }, 'Continue');
+}
+function pinNew(afterRecovery) {
+  modal(afterRecovery ? 'Choose a new PIN' : 'Change PIN', pinFields('New PIN (4–8 digits)', 'Type the new PIN again'), () => {
+    const pin = readNewPin(); if (!pin) return false; busyBtn('Saving…');
+    wrapWith(pin, SEC.raw, SEC.lock.iter).then(w => { SEC.lock.wPin = w; SEC.lock.len = pin.length; writeLock(); closeModal(); toast('New PIN saved ✓'); render(); })
+      .catch(e => { console.error(e); toast('Could not save the PIN'); closeModal(); });
+    return false;
+  }, 'Save PIN');
+}
+function pinNewCode() {
+  pinCheck('New recovery code', () => {
+    const code = newCode();
+    wrapWith(normCode(code), SEC.raw, SEC.lock.iter).then(w => { SEC.lock.wRec = w; writeLock(); showCode(code, 'New recovery code — the old one no longer works'); });
+  });
+}
+function pinRemove() {
+  pinCheck('Remove PIN', () => {
+    if (!confirm('Remove the PIN? Anyone using this phone will be able to open the app and your data will no longer be encrypted.')) return;
+    pinForget(); save(); render(); toast('PIN removed');
+  });
+}
+/* Drop the PIN: write the data as plain JSON first, then delete the PIN record */
+function pinForget() {
+  if (!SEC.lock) return;
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { console.error(e); }
+  localStorage.removeItem(LOCKKEY); okTry(); SEC.lock = null; SEC.dk = null; SEC.raw = null; SEC.pending = null;
+}
+function setAuto(v) { SEC.lock.auto = +v; writeLock(); SEC.last = Date.now(); toast('Saved'); }
+function securityCard() {
+  const L = SEC.lock;
+  if (!L) return `<div class="card sec-card"><h3>🔐 Security — PIN lock</h3><p class="mu">Protect students' marks and parents' phone numbers. With a PIN, the app asks for it every time it opens, locks itself when you stop using it, and the data saved on this phone is encrypted.</p>
+   ${cryptoOK() ? '<button class="btn pri" onclick="pinSetup()">Create a PIN</button>' : '<p class="red">PIN lock works when the app is opened from its web address (https), for example after installing it.</p>'}</div>`;
+  return `<div class="card sec-card"><h3>🔐 Security — PIN lock is ON ✓</h3><p class="mu">Your data on this phone is encrypted. PIN: ${L.len} digits.</p>
+   <label>Lock automatically after<select onchange="setAuto(this.value)">${[[1, '1 minute'], [2, '2 minutes'], [5, '5 minutes'], [10, '10 minutes'], [30, '30 minutes'], [0, 'Never (only when I tap 🔒 or reopen the app)']].map(o => `<option value="${o[0]}" ${L.auto == o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>
+   <div class="row wrap"><button class="btn sm pri" onclick="lockNow()">🔒 Lock now</button><button class="btn sm sec" onclick="pinCheck('Change PIN',()=>pinNew())">Change PIN</button><button class="btn sm sec" onclick="pinNewCode()">New recovery code</button><button class="btn sm dan" onclick="pinRemove()">Remove PIN</button></div></div>`;
+}
+
+/* =====================================================================
+   SECTION L: START
+   ===================================================================== */
+function startApp() {
+  ['pointerdown', 'keydown', 'touchstart'].forEach(e => addEventListener(e, () => { SEC.last = Date.now(); }, { passive: true }));
+  setInterval(idleCheck, 15e3);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') idleCheck(); else pump(); });
+  addEventListener('keydown', e => { if (SEC.locked && $('#modal').classList.contains('hid')) { if (/^\d$/.test(e.key)) lkKey(e.key); else if (e.key === 'Backspace') lkKey('del'); } });
+  SEC.lock = readLock();
+  if (SEC.lock) {
+    if (!cryptoOK()) { $('#app').classList.add('hid'); $('#lock').classList.remove('hid'); SEC.locked = true; $('#lkMsg').textContent = 'This app is protected with a PIN. Open it from its web address (https) to unlock it.'; return; }
+    showLock();
+  } else { DB = loadPlain(); render(); }
+}
+startApp();
 </script>
 </body>
 </html>
