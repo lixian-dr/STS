@@ -2,7 +2,7 @@
 
 A web app for a Tanzanian secondary school subject teacher (O-Level, Form 1–4). It keeps class lists, attendance, marks, topic coverage and lesson logs, prints Kiswahili or English reports to PDF, and prepares WhatsApp/SMS messages to parents.
 
-**Open the app:** https://subject-teacher-system.vercel.app
+**Open the app:** https://subject-teacher-system-alpha.vercel.app
 
 Each teacher signs in with their own email and password. Their data is saved in their private online account **and** on the device, so the app works without internet, shows the same data on phone and laptop, and nothing is lost if a phone is lost.
 
@@ -26,7 +26,7 @@ Grading scale: A 75–100 (Bora Sana), B 65–74 (Vizuri Sana), C 45–64 (Vizur
 
 ## Start using it
 
-1. Open **https://subject-teacher-system.vercel.app** in Chrome on your phone.
+1. Open **https://subject-teacher-system-alpha.vercel.app** in Chrome on your phone.
 2. Tap **Create account**, enter your email and a password (at least 8 characters). If you already have a Laboratory Ledgers account, use **Sign in** with the same email and password instead.
 3. Tap **⬇ Install** at the top to put the app on your home screen.
 4. Optional: Settings → Security → **Create a PIN** for this phone.
@@ -51,7 +51,7 @@ Grading scale: A 75–100 (Bora Sana), B 65–74 (Vizuri Sana), C 45–64 (Vizur
 ## For the administrator (one-time setup)
 
 - **Supabase project:** `lab-ledgers` (shared with the Laboratory Ledgers app). STS uses only the tables `sts_data` and `sts_snapshots`; accounts are shared, so one email/password works for both apps.
-- **Authentication → URL Configuration → Redirect URLs:** add `https://subject-teacher-system.vercel.app/**` so password-reset and confirmation links open this app.
+- **Authentication → URL Configuration → Redirect URLs:** add `https://subject-teacher-system-alpha.vercel.app/**` so password-reset and confirmation links open this app.
 - A free Supabase project pauses after about a week with no use. If the app says it cannot save online for a long time, open supabase.com and click **Restore** on the project; no data is lost.
 
 ## Files
