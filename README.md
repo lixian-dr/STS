@@ -1,74 +1,89 @@
 # Subject Teacher System
 
-An offline app for a Tanzanian secondary school subject teacher (O-Level, Form 1–4). It keeps class lists, attendance, marks, topic coverage and lesson logs, prints Kiswahili or English reports to PDF, and prepares WhatsApp/SMS messages to parents.
+A web app for a Tanzanian secondary school subject teacher (O-Level, Form 1–4). It keeps class lists, attendance, marks, topic coverage and lesson logs, prints Kiswahili or English reports to PDF, and prepares WhatsApp/SMS messages to parents.
 
-**Open the app:** https://lixian-dr.github.io/STS/
+**Open the app:** https://subject-teacher-system.vercel.app
 
-It is made for an Android phone and also works on a laptop. No account, no internet after the first open, and no paid SMS service.
+Each teacher signs in with their own email and password. Their data is saved in their private online account **and** on the device, so the app works without internet, shows the same data on phone and laptop, and nothing is lost if a phone is lost.
 
 ## Features
 
 | Area | What it does |
 |---|---|
-| Dashboard | Today's classes, quick statistics, alerts (low attendance, failing students, classes behind schedule, backup reminder), shortcuts |
+| Account | Email + password sign-in, password reset by email, same data on every device, works offline and saves online when internet returns |
+| Online history | One copy per day kept online (newest 30), plus a copy before big changes; any copy can be restored |
+| Dashboard | Today's classes, statistics, alerts (low attendance, failing students, classes behind schedule), shortcuts |
 | Classes & Students | Add, edit, move, bulk-paste students; parent phone numbers; student profile with marks, attendance, weak topics, notes and messages |
 | Attendance | Present / Absent / Late / Excused per lesson, class report by date range, under-75% highlighted, one tap to message a parent |
 | Assessments | Any maximum mark, fast marks entry, ABS vs Not submitted, optional question-by-question marks linked to topics |
 | Results | Weighted term mark, grades A–F, positions with ties, class and topic analysis, charts, class comparison |
 | Topics & Lessons | Scheme of work, coverage per class, lesson log, behind-schedule warning |
-| Reports | 7 printable A4 reports (student report, mark sheet, assessment sheet, analysis, attendance register, coverage and lesson log, students needing help) plus message log; Print / Save as PDF; CSV export |
+| Reports | 7 printable A4 reports plus the message log; Print / Save as PDF; CSV export |
 | Messages | Kiswahili/English templates, WhatsApp or SMS with the message filled in, bulk queue "Send 1 of 25", message log |
-| Security | PIN lock with encrypted storage, auto-lock, recovery code |
-| Data safety | Backup/restore file, new-term archive, confirmation before deleting |
+| PIN lock | Optional PIN on each device, encrypted copy on the device, auto-lock, recovery code |
 
 Grading scale: A 75–100 (Bora Sana), B 65–74 (Vizuri Sana), C 45–64 (Vizuri), D 30–44 (Inaridhisha), F 0–29 (Hafifu).
 
-## Install on an Android phone
+## Start using it
 
-1. Open **https://lixian-dr.github.io/STS/** in **Chrome**.
-2. Tap **⬇ Install** at the top of the app (or Chrome menu ⋮ → *Add to Home screen* → *Install*).
-3. Open the app from its new icon. It now works without internet.
+1. Open **https://subject-teacher-system.vercel.app** in Chrome on your phone.
+2. Tap **Create account**, enter your email and a password (at least 8 characters). If you already have a Laboratory Ledgers account, use **Sign in** with the same email and password instead.
+3. Tap **⬇ Install** at the top to put the app on your home screen.
+4. Optional: Settings → Security → **Create a PIN** for this phone.
+5. On your laptop, open the same address and sign in. The same data appears.
 
-## PIN lock
+**Data from the earlier version (GitHub Pages address):** there, use Settings → Export backup; here, Settings → Import backup.
 
-Settings → **Security** → **Create a PIN** (4–8 digits; 6 is safer).
+## How saving works
 
-- The app asks for the PIN every time it opens and locks itself after the time you choose (1–30 minutes, or never). The 🔒 button at the top locks it at once.
-- With a PIN, everything saved on the phone is **encrypted** (AES-256-GCM; key derived from the PIN with PBKDF2-SHA256, 150,000 rounds). The PIN itself is never stored.
-- After 5 wrong PINs the app makes you wait, and the wait gets longer with each further wrong try.
-- When you create the PIN you get a **recovery code** (like `C7QP-CMBS-UVHS`). Write it on paper. If you forget the PIN, tap **Forgot?** on the lock screen and type the code. Without the PIN or the code the data cannot be opened. The only way back in is to erase it and import a backup.
-- **Backup files are not encrypted.** Keep them private.
+- Every change is saved on the device at once and sent to your online account a few seconds later. The status at the top shows **Saved**, **Saving…**, **Offline** (changes are kept on the device and sent automatically later) or **Sign in again**.
+- Every save carries a revision number, and the database refuses a save that is based on an older copy. If two devices changed the data while one was offline, the device that saves last keeps its version, and the other version is stored in **Online history** (Settings → Account) so nothing is lost.
+- **Sign out** removes the data from that device only; it stays in your account.
 
-The PIN stops other people opening the app on your phone. A short PIN does not protect the data against an expert who copies the phone's storage, so use 6 or more digits.
+## Security and privacy
 
-## Your data
+- Data is stored in a Supabase (PostgreSQL) database with row-level security: each account can read and change only its own row. Signed-out visitors have no access at all. These rules were tested inside the real database with two test accounts.
+- Passwords are handled by Supabase Auth and are never stored by the app.
+- The optional PIN encrypts the copy on the device (AES-256-GCM, key from PBKDF2-SHA256). The online copy is protected by the account and the database rules, not by the PIN.
+- The site sends strict security headers (`vercel.json`), including a Content-Security-Policy that only allows connections to this app's own database.
+- Backup files you export are **not** encrypted. Keep them private.
 
-- Everything is stored **only in Chrome on your phone**. Nothing is sent to GitHub or anywhere else. This website only delivers the empty app.
-- Make a backup often: Dashboard → **Backup Now** (saves a `.json` file). Send it to yourself on WhatsApp or email.
-- Uninstalling the app or clearing Chrome's site data **deletes** the data on the phone. Restore with Settings → **Import backup**.
+## For the administrator (one-time setup)
 
-## Updating the app
-
-Replace `index.html` in this repository (and change `VERSION` in `sw.js`). GitHub Pages publishes it within a few minutes, and the phone picks up the new version the next time the app is opened with internet. Data on the phone is not affected.
+- **Supabase project:** `lab-ledgers` (shared with the Laboratory Ledgers app). STS uses only the tables `sts_data` and `sts_snapshots`; accounts are shared, so one email/password works for both apps.
+- **Authentication → URL Configuration → Redirect URLs:** add `https://subject-teacher-system.vercel.app/**` so password-reset and confirmation links open this app.
+- A free Supabase project pauses after about a week with no use. If the app says it cannot save online for a long time, open supabase.com and click **Restore** on the project; no data is lost.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.html` | The whole app (HTML, CSS and JavaScript in one file) |
+| `index.html` | The whole app (HTML, CSS and JavaScript, no libraries) |
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | App name and icon for installing |
 | `sw.js` | Offline support |
-| `.nojekyll` | Tells GitHub Pages to serve the files as they are |
-| `tests/` | Automatic tests (`node tests/run.mjs`, Node.js 20+) |
+| `vercel.json` | Vercel settings: security headers and caching |
+| `tests/` | Automatic tests: `node tests/run.mjs` (Node.js 20+) |
+
+Database rules (for reference):
+
+```sql
+sts_data(user_id uuid pk -> auth.users, data jsonb, rev int, device text, updated_at timestamptz)
+  -- RLS: select/insert/update/delete only where auth.uid() = user_id
+  -- trigger: updated_at = now(); rev must be old rev + 1
+sts_snapshots(id, user_id -> auth.users, data jsonb, note text, created_at)
+  -- RLS: own rows only; trigger keeps the newest 30 per account
+```
 
 ## Tests
 
-`node tests/run.mjs` runs 80 checks against the real `index.html`:
+`node tests/run.mjs` runs 131 checks against the real `index.html`, using a stand-in for Supabase with the same rules as the real database:
 
-- **Calculations (45):** grade boundaries (74 = B, 75 = A, 44 = D, 45 = C, 29 = F, 30 = D), any maximum mark to %, weighted term mark with rescaling (*), ABS vs Not submitted, tie positions (1, 2, 2, 4), attendance %, Tanzanian phone numbers and WhatsApp/SMS links, templates, every screen and report.
-- **Security (35):** create, lock, unlock, wrong PIN, waiting time, recovery code, change and remove PIN, auto-lock, encrypted storage, keeping the newest of several quick saves, and recovering from an interrupted save.
+- **Calculations (45):** grade boundaries, any maximum mark to %, weighted term mark with rescaling, ABS vs Not submitted, tie positions, attendance %, Tanzanian phone numbers and WhatsApp/SMS links, every screen and report.
+- **PIN and encryption (35):** create, lock, unlock, wrong PIN, waiting time, recovery code, change and remove PIN, auto-lock, interrupted saves.
+- **Account and sync (51):** create account and sign in, two devices, offline edits, conflicting edits, stale saves refused, expired sign-in, PIN together with the account, online history and restore, password change and reset links, sign-out, switching accounts on one device, moving data from the local-only version.
 
 ## Version history
 
-- **2.0.0** — PIN lock with encrypted storage, auto-lock and recovery code; one-row header; offline cache no longer touches other apps on the same site; unreadable data is kept aside instead of overwritten; tests included.
-- **1.0.0** — First version.
+- **3.0.0**: Hosted on Vercel; accounts with online saving and sync between devices; online history with restore; security headers.
+- **2.0.0**: PIN lock with encrypted storage, auto-lock and recovery code.
+- **1.0.0**: First version (data on the device only).

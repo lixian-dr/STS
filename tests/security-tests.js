@@ -69,5 +69,5 @@
   // erase from lock screen
   localStorage.setItem(LOCKKEY, '{}'); lkErase(); ok(!localStorage.getItem(KEY) && !localStorage.getItem(LOCKKEY) && globalThis.RELOADED, 'erase on lock screen');
   console.log(f2 ? f2 + ' SECURITY CHECKS FAILED' : 'ALL ' + n2 + ' SECURITY CHECKS PASSED');
-  process.exit(f2 ? 1 : 0);
+  console.log("security done"); globalThis.__secDone = f2;
 })().catch(e => { console.log('SEC ERROR', e); process.exit(1); });

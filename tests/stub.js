@@ -4,10 +4,10 @@ const mkEl = () => { const cl = new Set(); const e = { innerHTML: '', textConten
   querySelectorAll: () => [], querySelector: () => null, appendChild() {}, click() {}, remove() {}, select() {}, focus() {} };
   e.previousElementSibling = { classList: { add() {}, remove() {} } }; return e; };
 globalThis.document = { querySelector: s => els[s] || (els[s] = mkEl()), querySelectorAll: () => [], createElement: mkEl, body: mkEl(), addEventListener() {}, visibilityState: 'visible', execCommand() {} };
-const store = new Map(); globalThis.__store = store;
-globalThis.localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+globalThis.__store = new Map();
+globalThis.localStorage = { getItem: k => __store.has(k) ? __store.get(k) : null, setItem: (k, v) => __store.set(k, String(v)), removeItem: k => __store.delete(k) };
 globalThis.window = globalThis; globalThis.confirm = () => true; window.scrollTo = () => {}; window.open = () => {};
-globalThis.addEventListener = () => {}; globalThis.location = { protocol: 'https:', reload() { globalThis.RELOADED = true; } };
+globalThis.addEventListener = () => {}; globalThis.location = { protocol: 'https:', origin: 'https://sts.test', pathname: '/', search: '', hash: '', reload() { globalThis.RELOADED = true; } }; globalThis.history = { replaceState() { location.hash = ''; } };
 globalThis.navigator = {}; globalThis.btoa = s => Buffer.from(s, 'binary').toString('base64'); globalThis.atob = s => Buffer.from(s, 'base64').toString('binary');
 const realSetInterval = setInterval; globalThis.setInterval = () => 0;
 const LAST = { get html() { return els['#main'].innerHTML; } };

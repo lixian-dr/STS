@@ -117,10 +117,24 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 .hbtn{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:8px;padding:6px 11px;font-size:15px;font-weight:700;cursor:pointer}
 .sec-card{border-left:4px solid var(--p)}
 .btn[disabled]{opacity:.6;cursor:wait}
+
+/* ---------- sign-in screen + online status ---------- */
+#auth{position:fixed;inset:0;z-index:41;background:linear-gradient(160deg,#0e6b55,#073d31);color:#fff;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;overflow-y:auto}
+.au{width:100%;max-width:400px;text-align:center;margin:auto 0}
+.aucard{background:#fff;color:var(--tx);border-radius:16px;padding:16px;text-align:left;margin-top:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.aucard label{margin-bottom:10px}.aucard .tabs button{flex:1}.aucard h3{margin-top:4px}
+.aulink{background:none;border:0;color:var(--p);font-weight:600;font-size:14px;padding:12px 0 0;cursor:pointer}
+.aumsg{color:var(--red);font-size:14px;margin-top:8px;min-height:18px;font-weight:600}
+.auf{opacity:.88;font-size:13px;margin:16px 6px 0;line-height:1.45}
+.cloud{display:inline-flex;align-items:center;gap:6px}.cloud .dot{width:9px;height:9px;border-radius:50%;background:#cfe9df;display:inline-block}
+.cloud.ok .dot{background:#7be0b4}.cloud.saving .dot{background:#ffd58a;animation:pulse 1s infinite}.cloud.offline .dot{background:#b9c4c0}.cloud.error .dot,.cloud.login .dot{background:#ff8a7a}
+.cloud.login{background:#ffdcd6;color:#8a1f12}
+@keyframes pulse{50%{opacity:.25}}
+#cloudTxt{font-size:12.5px}@media(max-width:430px){.ttl b{font-size:15.5px}.hbtn{padding:6px 9px}}
 #printArea{display:none}
 @media screen{.rep .cmt{background:#fffbe6}}
 @media print{
- #app,#modal,#toast,#lock{display:none!important}#printArea{display:block}
+ #app,#modal,#toast,#lock,#auth{display:none!important}#printArea{display:block}
  body{background:#fff}.noprint{display:none!important}.rep{min-width:0}
  .page{page-break-after:always}.page:last-child{page-break-after:auto}
  .rep tr,.rep .box,.rep svg{page-break-inside:avoid}
@@ -130,12 +144,15 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 </head>
 <body>
 <div id="app">
- <header id="top"><div class="ttl"><b>Subject Teacher System</b><span id="sub"></span></div><span class="hb"><button id="inst" class="hid hbtn" onclick="installApp()" style="background:#e8a13a;color:#2b1d00">⬇ Install</button><button id="lockBtn" class="hid hbtn" onclick="lockNow()" title="Lock now" aria-label="Lock now">🔒</button></span></header>
+ <header id="top"><div class="ttl"><b>Subject Teacher System</b><span id="sub"></span></div><span class="hb"><button id="inst" class="hid hbtn" onclick="installApp()" style="background:#e8a13a;color:#2b1d00">⬇ Install</button><button id="cloudBtn" class="hid hbtn cloud" onclick="cloudTap()"><span class="dot"></span><span id="cloudTxt">Account</span></button><button id="lockBtn" class="hid hbtn" onclick="lockNow()" title="Lock now" aria-label="Lock now">🔒</button></span></header>
  <nav id="nav"></nav>
  <main id="main"></main>
 </div>
 <div id="modal" class="hid"><div class="mbox"><h3 id="mt"></h3><div id="mb"></div>
  <div class="row end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="mok">Save</button></div></div></div>
+<div id="auth" class="hid"><div class="au"><div class="lkicon"><svg viewBox="0 0 512 512"><rect width="512" height="512" fill="#0e6b55"/><rect x="150" y="120" width="212" height="280" rx="22" fill="#fff"/><rect x="206" y="98" width="100" height="48" rx="14" fill="#e8a13a"/><path d="M186 214l24 24 44-48" fill="none" stroke="#0e6b55" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="272" y="206" width="60" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="274" width="146" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="320" width="34" height="46" rx="5" fill="#e8a13a"/><rect x="232" y="300" width="34" height="66" rx="5" fill="#0e6b55"/><rect x="278" y="334" width="34" height="32" rx="5" fill="#c0392b"/></svg></div><div class="lkt">Subject Teacher System</div><div class="lks" style="margin-bottom:0">Marks • Attendance • Topics • Reports • Parents</div>
+<div class="aucard"><div class="tabs" id="auTabs"></div><div id="auBody"></div></div>
+<p class="auf">🔐 Your work is saved in your own private online account <b>and</b> on this phone: it works without internet, appears on your laptop too, and is safe if the phone is lost.</p></div></div>
 <div id="lock" class="hid"><div class="lk"><div class="lkicon"><svg viewBox="0 0 512 512"><rect width="512" height="512" fill="#0e6b55"/><rect x="150" y="120" width="212" height="280" rx="22" fill="#fff"/><rect x="206" y="98" width="100" height="48" rx="14" fill="#e8a13a"/><path d="M186 214l24 24 44-48" fill="none" stroke="#0e6b55" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="272" y="206" width="60" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="274" width="146" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="320" width="34" height="46" rx="5" fill="#e8a13a"/><rect x="232" y="300" width="34" height="66" rx="5" fill="#0e6b55"/><rect x="278" y="334" width="34" height="32" rx="5" fill="#c0392b"/></svg></div><div class="lkt">Subject Teacher System</div><div class="lks" id="lkHello">Enter your PIN</div><div id="lkDots"></div><div class="lkm" id="lkMsg"></div><div class="pad"><button onclick="lkKey('1')">1</button><button onclick="lkKey('2')">2</button><button onclick="lkKey('3')">3</button><button onclick="lkKey('4')">4</button><button onclick="lkKey('5')">5</button><button onclick="lkKey('6')">6</button><button onclick="lkKey('7')">7</button><button onclick="lkKey('8')">8</button><button onclick="lkKey('9')">9</button><button class="tx" onclick="lkForgot()">Forgot?</button><button onclick="lkKey('0')">0</button><button class="tx" onclick="lkKey('del')" aria-label="Delete">⌫</button></div></div></div>
 <div id="toast"></div>
 <div id="printArea"></div>
@@ -423,9 +440,12 @@ function loadPlain() {
 function save() {
   if (SEC.locked) return;                    // never write while the lock screen is showing
   let json; try { json = JSON.stringify(DB); } catch (e) { console.error(e); return; }
-  if (SEC.lock && SEC.dk) { SEC.pending = json; pump(); return; }
-  try { localStorage.setItem(KEY, json); }
-  catch (e) { console.error(e); toast('⚠ Could not save (storage full?). Export a backup now.'); }
+  if (SEC.lock && SEC.dk) { SEC.pending = json; pump(); }
+  else {
+    try { localStorage.setItem(KEY, json); }
+    catch (e) { console.error(e); toast('⚠ Could not save (storage full?). Export a backup now.'); }
+  }
+  cloudDirty();                              // upload to the online account (SECTION N)
 }
 function go(view, params) { Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
 function render() {
@@ -548,7 +568,7 @@ VIEWS.dash = function () {
   const wAtt = weekAttRate(), ba = backupAge(), wsum = DB.settings.categories.reduce((a, c) => a + (+c.weight || 0), 0);
   const covAll = covs.length ? rnd(covs.reduce((a, x) => a + x.v.pct, 0) / covs.length) : 0;
   let al = '';
-  if (ba == null || ba >= 7) al += `<div class="alert bad" onclick="exportBackup()">💾 ${ba == null ? 'No backup has been made yet' : 'Last backup was ' + ba + ' days ago'} — tap to back up now</div>`;
+  if ((ba == null || ba >= 7) && !(SESS && META.lastSync && Date.now() - META.lastSync < 3 * 864e5)) al += `<div class="alert bad" onclick="exportBackup()">💾 ${ba == null ? 'No backup has been made yet' : 'Last backup was ' + ba + ' days ago'} — tap to back up now</div>`;
   if (wsum !== 100) al += `<div class="alert bad" onclick="go('settings')">⚖ Category weights total ${wsum}% (should be 100%)</div>`;
   if (lowAtt) al += `<div class="alert" onclick="go('att',{at:'rep'})">🚸 ${lowAtt} student(s) below 75% attendance</div>`;
   if (fail || weak) al += `<div class="alert" onclick="go('reports',{rtype:'help'})">📉 ${fail} student(s) with F and ${weak} with D need help</div>`;
@@ -1146,7 +1166,7 @@ function setS(k, v) { DB.settings[k] = k === 'year' ? (+v || v) : v; save(); ren
 VIEWS.settings = function () {
   const s = DB.settings, f = (k, l, t) => `<label>${l}<input type="${t || 'text'}" value="${esc(s[k])}" onchange="setS('${k}',this.value)"></label>`;
   UI.te = byId(s.templates, UI.te) ? UI.te : s.templates[0].id; const tp = byId(s.templates, UI.te), wsum = s.categories.reduce((a, c) => a + (+c.weight || 0), 0), ba = backupAge();
-  $('#main').innerHTML = `<h2>Settings</h2>${securityCard()}
+  $('#main').innerHTML = `<h2>Settings</h2>${accountCard()}${securityCard()}
   <div class="card"><h3>Teacher &amp; school</h3><div class="grid2">${f('teacher', 'Teacher name')}${f('phone', 'Teacher phone', 'tel')}${f('school', 'School name')}${f('motto', 'School motto')}${f('address', 'Address')}${f('pobox', 'P.O. Box')}${f('hod', 'Head of department')}
    <label>School logo (shown on printouts)<input type="file" accept="image/*" onchange="logoUp(this)"></label></div>${s.logo ? `<div class="row"><img src="${s.logo}" style="height:56px"><button class="btn sm dan" onclick="setS('logo','')">Remove logo</button></div>` : ''}</div>
   <div class="card"><h3>Subject &amp; term</h3><div class="grid2">${f('subjectEn', 'Subject name (English)')}${f('subjectSw', 'Subject name (Kiswahili)')}
@@ -1160,11 +1180,11 @@ VIEWS.settings = function () {
    <label>Kiswahili<textarea onchange="byId(DB.settings.templates,UI.te).sw=this.value;save()">${esc(tp.sw)}</textarea></label><label>English<textarea onchange="byId(DB.settings.templates,UI.te).en=this.value;save()">${esc(tp.en)}</textarea></label>
    <p class="mu">Placeholders: {jina_mwanafunzi} {jina_mzazi} {kidato} {somo} {alama} {gredi} {nafasi} {jumla} {mahudhurio} {tarehe} {mwalimu} {shule} {tathmini} {ujumbe}</p>
    <button class="btn sm" onclick="if(confirm('Reset ALL templates to the original text?')){DB.settings.templates=DEF_TEMPLATES();save();render()}">Reset templates</button></div>
-  <div class="card"><h3>Data safety</h3><p class="mu">Everything is stored in this browser on this device. Back up often and keep the file somewhere safe (e.g. send it to yourself on WhatsApp or email). Last backup: <b>${ba == null ? 'never' : ba === 0 ? 'today' : ba + ' day(s) ago'}</b></p><p class="mu">🔐 The backup file is <b>not</b> protected by your PIN — keep it private.</p>
+  <div class="card"><h3>Data safety</h3><p class="mu">${SESS ? 'Your data is saved in your online account and on this device. A backup file is still a good extra copy.' : 'Everything is stored in this browser on this device.'} Back up often and keep the file somewhere safe (e.g. send it to yourself on WhatsApp or email). Last backup: <b>${ba == null ? 'never' : ba === 0 ? 'today' : ba + ' day(s) ago'}</b></p><p class="mu">🔐 The backup file is <b>not</b> protected by your PIN — keep it private.</p>
    <div class="short"><button class="btn pri" onclick="exportBackup()">💾 Export backup</button><label class="btn sec" style="margin:0">📂 Import backup<input type="file" accept=".json,application/json" class="hid" onchange="importBackup(this)"></label>
    <button class="btn acc" onclick="newTerm()">🗓️ Start new term</button><button class="btn" onclick="loadDemo()">Load demo data</button><button class="btn dan" onclick="clearAll()">Clear all data</button></div>
    ${DB.archives.length ? `<h4>Archived terms</h4>${DB.archives.map((a, i) => `<div class="li"><div class="grow"><b>Muhula ${a.term} ${a.year}</b> <small>archived ${fmtDate(a.date)} • ${a.data.assessments.length} assessments, ${a.data.attendance.length} registers</small></div><button class="btn sm sec" onclick="download('archive-${a.term}-${a.year}.json',JSON.stringify(DB.archives[${i}]),'application/json')">Download</button><button class="btn sm dan" onclick="if(confirm('Delete this archive for good?')){DB.archives.splice(${i},1);save();render()}">✕</button></div>`).join('')}` : ''}</div>
-  <div class="card"><h3>About</h3><p class="mu">Subject Teacher System v${APP_VERSION} • works offline • your data stays on this device${location.protocol.indexOf('http') === 0 ? '' : ' • opened as a file (install from the web address for the full app)'}.</p></div>`;
+  <div class="card"><h3>About</h3><p class="mu">Subject Teacher System v${APP_VERSION} • works offline • ${SESS ? 'saved to your private online account' : 'your data stays on this device'}${location.protocol.indexOf('http') === 0 ? '' : ' • opened as a file (install from the web address for the full app)'}.</p></div>`;
 };
 function setCat(i, k, v) { DB.settings.categories[i][k] = k === 'weight' ? (+v || 0) : v; save(); render(); }
 function catDel(i) {
@@ -1183,7 +1203,7 @@ function importBackup(inp) {
     try {
       const d = JSON.parse(r.result); if (!d || !d.settings || !Array.isArray(d.students) || !Array.isArray(d.classes)) throw new Error('not a backup file');
       if (!confirm(`Import this backup (${d.students.length} students, ${d.classes.length} classes)? It will REPLACE everything now in the app.`)) return;
-      DB = migrate(d); save(); go('dash'); toast('Backup imported');
+      cloudKeep('Before importing a backup file'); DB = migrate(d); save(); go('dash'); toast('Backup imported');
     } catch (e) { toast('This file is not a valid backup'); }
   };
   r.readAsText(file); inp.value = '';
@@ -1198,13 +1218,14 @@ function newTerm() {
   save(); go('dash'); toast('New term started: Muhula ' + s.term + ' ' + s.year);
 }
 function clearAll() {
-  if (!confirm('Clear ALL data (students, marks, attendance, settings' + (SEC.lock ? ' and your PIN' : '') + ')? This cannot be undone.')) return; if (!confirm('Are you really sure? Export a backup first if in doubt.')) return;
-  pinForget(); DB = blankDB(); save(); go('dash');
+  if (!confirm('Clear ALL data (students, marks, attendance, settings' + (SEC.lock ? ' and your PIN' : '') + ')' + (SESS ? ' on this device AND in your online account? A copy is kept in Online history.' : '? This cannot be undone.'))) return; if (!confirm('Are you really sure? Export a backup first if in doubt.')) return;
+  cloudKeep('Before "Clear all data"'); pinForget(); DB = blankDB(); save(); go('dash');
 }
 
 /* ---------- demo data ---------- */
 function loadDemo() {
-  if (hasData() && !confirm('Load demo data? It will REPLACE the data now in the app.')) return;
+  if (hasData() && !confirm('Load demo data? It will REPLACE the data now in the app.' + (SESS ? ' (A copy of your current data is kept in Online history.)' : ''))) return;
+  cloudKeep('Before loading demo data');
   let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, cl = (x, a, b) => Math.max(a, Math.min(b, x));
   const d = blankDB(), s0 = DB.settings, td = today();
   Object.assign(d.settings, { teacher: s0.teacher || 'Rehema J. Mushi', phone: s0.phone || '0712 345 678', school: s0.school || 'Shule ya Sekondari Mfano', motto: s0.motto || 'Elimu ni Ufunguo wa Maisha', address: s0.address || 'Dodoma', pobox: s0.pobox || '123', hod: s0.hod || 'Mwl. P. Lyimo', logo: s0.logo, subjectEn: s0.subjectEn, subjectSw: s0.subjectSw, lang: s0.lang, termStart: mondayOf(addDays(td, -42)) });
@@ -1255,7 +1276,7 @@ if (location.protocol.indexOf('http') === 0) {
    - localStorage[KEY] holds 'ENC1:{iv,ct}' when a PIN is set, plain JSON otherwise.
    Write order is chosen so a crash at any moment never leaves data unreadable.
    ===================================================================== */
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '3.0.0';
 const LOCKKEY = 'subjectTeacherSystem_lock_v1', TRYKEY = 'subjectTeacherSystem_tries_v1', ITER = 150000;
 const SEC = { lock: null, dk: null, raw: null, pending: null, writing: null, locked: false, last: Date.now(), pin: '' };
 const enc8 = new TextEncoder(), dec8 = new TextDecoder();
@@ -1313,7 +1334,7 @@ async function openWith(raw) {
   if (SEC.lock.hello !== (DB.settings.teacher || '')) { SEC.lock.hello = DB.settings.teacher || ''; writeLock(); }
   $('#lock').classList.add('hid'); $('#app').classList.remove('hid');
   if (plain) save();
-  render();
+  render(); afterOpen();
 }
 
 /* ---------- lock screen ---------- */
@@ -1468,9 +1489,290 @@ function startApp() {
   if (SEC.lock) {
     if (!cryptoOK()) { $('#app').classList.add('hid'); $('#lock').classList.remove('hid'); SEC.locked = true; $('#lkMsg').textContent = 'This app is protected with a PIN. Open it from its web address (https) to unlock it.'; return; }
     showLock();
-  } else { DB = loadPlain(); render(); }
+  } else { DB = loadPlain(); render(); afterOpen(); }
 }
-startApp();
+
+/* =====================================================================
+   SECTION N: ACCOUNT + ONLINE SYNC (Supabase, plain fetch — no libraries)
+   - Each teacher signs in with email + password. Their whole database is one
+     private row in table sts_data (row-level security: only they can read it).
+   - The phone keeps working offline; changes are uploaded when there is internet.
+   - Every save sends "rev" (revision). The server only accepts rev = old rev + 1,
+     so an old copy can never overwrite newer data. If two devices both changed
+     the data, the other version is kept in Online history (sts_snapshots).
+   - One snapshot per day is kept online (the newest 30) and can be restored.
+   ===================================================================== */
+const CLOUD = { url: 'https://fdfezzqqzdqoxbkweffo.supabase.co', key: 'sb_publishable_NSudMNbnzP_QavZ-icmQaw_oZcrDGGP', applying: false, syncing: false, timer: null, status: 'idle', msg: '' };
+const SESSKEY = 'subjectTeacherSystem_session_v1', METAKEY = 'subjectTeacherSystem_sync_v1';
+let SESS = null, META = {};
+function jget(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+function saveSess() { if (SESS) localStorage.setItem(SESSKEY, JSON.stringify(SESS)); else localStorage.removeItem(SESSKEY); }
+function saveMeta() { localStorage.setItem(METAKEY, JSON.stringify(META)); }
+function appUrl() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+function deviceName() { const u = navigator.userAgent || ''; return /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Browser'; }
+function fmtTime(t) { if (!t) return '-'; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+function hasContent(d) { return !!(d && (d.students.length || d.classes.length || d.assessments.length || d.topics.length)); }
+
+/* ---------- HTTP ---------- */
+async function api(path, o) {
+  o = o || {}; const h = Object.assign({ apikey: CLOUD.key, 'Content-Type': 'application/json' }, o.headers || {});
+  if (o.auth !== false) { await ensureToken(); h.Authorization = 'Bearer ' + SESS.access_token; }
+  let r;
+  try { r = await fetch(CLOUD.url + path, { method: o.method || 'GET', headers: h, body: o.body == null ? undefined : JSON.stringify(o.body) }); }
+  catch (e) { const x = new Error('No internet connection'); x.offline = true; throw x; }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+  if (!r.ok) { const x = new Error((j && (j.msg || j.error_description || j.message || j.error)) || 'Server error ' + r.status); x.status = r.status; x.code = j && (j.error_code || j.code); throw x; }
+  return j;
+}
+function setSession(j) {
+  SESS = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(Date.now() / 1000) + (+j.expires_in || 3600), user: { id: j.user.id, email: j.user.email } };
+  saveSess();
+}
+let refreshing = null;
+async function ensureToken() {
+  if (!SESS) { const x = new Error('Please sign in'); x.login = true; throw x; }
+  if (SESS.expires_at - 60 > Date.now() / 1000) return;
+  if (!refreshing) refreshing = (async () => {
+    try { setSession(await api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', auth: false, body: { refresh_token: SESS.refresh_token } })); }
+    catch (e) { if (!e.offline && e.status >= 400 && e.status < 500) { const x = new Error('Your sign-in has expired. Please sign in again.'); x.login = true; throw x; } throw e; }
+  })().finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+/* ---------- sync status pill in the header ---------- */
+const STATUS = { idle: ['', 'Account'], ok: ['ok', 'Saved'], saving: ['saving', 'Saving…'], offline: ['offline', 'Offline'], error: ['error', 'Not saved online'], login: ['login', 'Sign in again'] };
+function setStatus(s, msg) {
+  CLOUD.status = s; CLOUD.msg = msg || ''; const b = $('#cloudBtn'); if (!b) return;
+  b.className = 'hbtn cloud ' + STATUS[s][0]; b.classList.toggle('hid', !SESS);
+  $('#cloudTxt').textContent = STATUS[s][1]; b.title = statusText();
+}
+function statusText() {
+  return { ok: 'All changes are saved online' + (META.lastSync ? ' (' + fmtTime(META.lastSync) + ')' : ''), saving: 'Saving your changes online…', offline: 'No internet — changes are kept on this device and will be saved online automatically',
+    error: 'Could not save online: ' + CLOUD.msg + '. Your changes are safe on this device; the app will keep trying.', login: 'Your sign-in has expired. Tap to sign in again; your changes are safe on this device.', idle: 'Signed in' }[CLOUD.status];
+}
+function cloudTap() { if (CLOUD.status === 'login') return reLogin(); toast(statusText()); syncNow(); }
+
+/* ---------- called by save() for every change ---------- */
+function cloudDirty() {
+  if (!SESS || CLOUD.applying) return;
+  META.dirty = true; META.seq = (META.seq || 0) + 1; saveMeta();
+  if (CLOUD.status !== 'login') setStatus(navigator.onLine === false ? 'offline' : 'saving');
+  clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(syncNow, 2500);
+}
+/* Replace the in-memory data with the online copy (without marking it as a new change) */
+function applyCloud(data, rev) {
+  DB = migrate(data); CLOUD.applying = true; try { save(); } finally { CLOUD.applying = false; }
+  META.rev = rev; META.dirty = false; saveMeta(); render();
+}
+
+/* ---------- the sync itself ---------- */
+async function syncNow() {
+  if (!SESS || SEC.locked || CLOUD.syncing) return;
+  if (navigator.onLine === false) return setStatus('offline');
+  CLOUD.syncing = true; let again = false;
+  try {
+    const uid = SESS.user.id;
+    const rows = await api('/rest/v1/sts_data?select=rev,updated_at,device&user_id=eq.' + uid);
+    const cloud = rows && rows[0];
+    if (!cloud) {                                                   // nothing online yet
+      if (hasContent(DB) || META.dirty) await upload(null);
+      else { META.rev = 0; META.dirty = false; }
+    } else if (META.rev == null) {                                  // first sync on this device
+      if (hasContent(DB) && META.dirty) await snapshot(DB, 'Copy from ' + deviceName() + ' before first sync');
+      await pull();
+    } else if (cloud.rev === META.rev) {                            // only this device changed (or nothing)
+      if (META.dirty) again = !(await upload(cloud.rev));
+    } else if (!META.dirty) {                                       // only the other device changed
+      if ($('#modal').classList.contains('hid')) await pull(); else again = true;
+    } else {                                                        // both changed: keep this device's version, save the other in history
+      const other = await api('/rest/v1/sts_data?select=data,rev,device,updated_at&user_id=eq.' + uid);
+      if (other && other[0]) {
+        await snapshot(other[0].data, 'Replaced version from ' + (other[0].device || 'another device') + ' (' + fmtTime(other[0].updated_at) + ')');
+        again = !(await upload(other[0].rev));
+        toast('This data was also changed on another device. Your version here was kept; the other one is in Online history.');
+      }
+    }
+    if (!again) { META.lastSync = Date.now(); saveMeta(); }
+    if (!META.dirty) await dailySnapshot();
+    setStatus(META.dirty ? 'saving' : 'ok');
+  } catch (e) {
+    if (e.offline) setStatus('offline'); else if (e.login) setStatus('login'); else { console.error(e); setStatus('error', e.message); }
+    if (!e.login) { clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(syncNow, e.offline ? 30e3 : 60e3); }
+  } finally { CLOUD.syncing = false; }
+  if (again || (META.dirty && CLOUD.status === 'saving')) { clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(syncNow, 1500); }
+}
+/* Upload the current data. base = the online rev we are replacing (null = create the row). Returns false if someone else saved first. */
+async function upload(base) {
+  const seq = META.seq, body = { data: JSON.parse(JSON.stringify(DB)), device: deviceName() };
+  let res;
+  if (base == null) {
+    try { res = await api('/rest/v1/sts_data?select=rev', { method: 'POST', headers: { Prefer: 'return=representation' }, body }); }
+    catch (e) { if (e.status === 409) return false; throw e; }
+  } else {
+    body.rev = base + 1;
+    res = await api('/rest/v1/sts_data?select=rev&user_id=eq.' + SESS.user.id + '&rev=eq.' + base, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body });
+    if (!res || !res.length) { META.rev = META.rev == null ? null : -1; saveMeta(); return false; }   // someone else saved first: re-check
+  }
+  META.rev = res[0].rev; if (META.seq === seq) META.dirty = false; saveMeta();
+  return true;
+}
+async function pull() {
+  const r = await api('/rest/v1/sts_data?select=data,rev&user_id=eq.' + SESS.user.id);
+  if (r && r[0] && !SEC.locked) { applyCloud(r[0].data, r[0].rev); }
+}
+async function snapshot(data, note) { await api('/rest/v1/sts_snapshots', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { data, note } }); }
+async function dailySnapshot() {
+  if (META.lastSnap === today() || !hasContent(DB)) return;
+  try {
+    /* one daily copy per account, even with several devices */
+    const last = await api('/rest/v1/sts_snapshots?select=created_at&note=eq.Daily%20copy&order=created_at.desc&limit=1');
+    if (!(last && last[0] && iso(new Date(last[0].created_at)) === today())) await snapshot(DB, 'Daily copy');
+    META.lastSnap = today(); saveMeta();
+  } catch (e) { console.error(e); }
+}
+
+/* ---------- this device belongs to the signed-in account ---------- */
+function claimDevice() {
+  if (!SESS) return;
+  if (META.uid && META.uid !== SESS.user.id) {         // data on this device belongs to a different account: keep a copy aside, start clean
+    const raw = localStorage.getItem(KEY); if (raw) keepCopy(raw, 'data of another account');
+    localStorage.removeItem(KEY); if (SEC.lock) { localStorage.removeItem(LOCKKEY); SEC.lock = null; SEC.dk = null; }
+    DB = blankDB(); META = {};
+  }
+}
+/* Called when the data is open (after the PIN, or straight away without a PIN) */
+function afterOpen() {
+  if (!SESS) return; claimDevice();
+  if (!META.uid) { META = { uid: SESS.user.id, email: SESS.user.email, rev: null, dirty: hasContent(DB) }; saveMeta(); }
+  setStatus(META.dirty ? 'saving' : 'idle'); syncNow();
+}
+/* Keep a copy online before a big replacement (demo data, import, clear all, restore) */
+function cloudKeep(note) { if (SESS && hasContent(DB)) snapshot(DB, note).catch(e => console.error(e)); }
+
+/* =====================================================================
+   SIGN-IN SCREEN
+   ===================================================================== */
+function showAuth(mode, msg) {
+  $('#app').classList.add('hid'); $('#lock').classList.add('hid'); $('#auth').classList.remove('hid');
+  authView(mode || 'in', msg);
+}
+function authView(mode, msg) {
+  const tabsOn = mode === 'in' || mode === 'up', off = navigator.onLine === false;
+  const f = (id, label, type, ac, extra) => `<label>${label}<input id="${id}" type="${type}" autocomplete="${ac}" ${extra || ''} required></label>`;
+  let body = '';
+  if (mode === 'in') body = `<form onsubmit="authGo('in');return false">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}${f('a_pw', 'Password', 'password', 'current-password')}
+     <button class="btn pri blk" id="a_btn">Sign in</button></form><button class="aulink" onclick="authView('forgot')">Forgot password?</button>`;
+  if (mode === 'up') body = `<form onsubmit="authGo('up');return false">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}${f('a_pw', 'Password (at least 8 characters)', 'password', 'new-password', 'minlength="8"')}${f('a_pw2', 'Type the password again', 'password', 'new-password', 'minlength="8"')}
+     <button class="btn pri blk" id="a_btn">Create my account</button></form><p class="mu" style="font-size:12.5px">If you already have an account for Laboratory Ledgers, use <b>Sign in</b> with the same email and password.</p>`;
+  if (mode === 'forgot') body = `<h3>Reset your password</h3><p class="mu">We will email you a link to choose a new password.</p><form onsubmit="authGo('forgot');return false">${f('a_em', 'Email', 'email', 'email', 'inputmode="email" autocapitalize="off"')}
+     <button class="btn pri blk" id="a_btn">Send reset link</button></form><button class="aulink" onclick="authView('in')">‹ Back to sign in</button>`;
+  if (mode === 'sent') body = `<h3>Check your email</h3><p>${esc(msg)}</p><button class="btn sec blk" onclick="authView('in')">Back to sign in</button>`;
+  if (mode === 'newpw') body = `<h3>Choose a new password</h3><form onsubmit="authGo('newpw');return false">${f('a_pw', 'New password (at least 8 characters)', 'password', 'new-password', 'minlength="8"')}${f('a_pw2', 'Type it again', 'password', 'new-password', 'minlength="8"')}
+     <button class="btn pri blk" id="a_btn">Save new password</button></form>`;
+  $('#auTabs').classList.toggle('hid', !tabsOn);
+  $('#auTabs').innerHTML = `<button class="${mode === 'in' ? 'on' : ''}" onclick="authView('in')">Sign in</button><button class="${mode === 'up' ? 'on' : ''}" onclick="authView('up')">Create account</button>`;
+  $('#auBody').innerHTML = body + `<div class="aumsg" id="a_msg">${mode !== 'sent' && msg ? esc(msg) : off && tabsOn ? 'No internet connection. You need internet to sign in the first time.' : ''}</div>`;
+}
+async function authGo(mode) {
+  const em = val('a_em').toLowerCase(), pw = $('#a_pw') ? $('#a_pw').value : '', pw2 = $('#a_pw2') ? $('#a_pw2').value : '', btn = $('#a_btn'), msg = t => { $('#a_msg').textContent = t; };
+  if ((mode === 'up' || mode === 'newpw') && pw.length < 8) return msg('The password must have at least 8 characters.');
+  if ((mode === 'up' || mode === 'newpw') && pw !== pw2) return msg('The two passwords are not the same.');
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; msg('');
+  try {
+    if (mode === 'in') { setSession(await api('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email: em, password: pw } })); return enterApp(); }
+    if (mode === 'up') {
+      const j = await api('/auth/v1/signup?redirect_to=' + encodeURIComponent(appUrl()), { method: 'POST', auth: false, body: { email: em, password: pw } });
+      if (j && j.access_token) { setSession(j); toast('Account created ✓'); return enterApp(); }
+      return authView('sent', 'We sent a confirmation link to ' + em + '. Open it on this phone, then sign in. (If this email already had an account, just sign in with its password.)');
+    }
+    if (mode === 'forgot') { await api('/auth/v1/recover?redirect_to=' + encodeURIComponent(appUrl()), { method: 'POST', auth: false, body: { email: em } }); return authView('sent', 'If an account exists for ' + em + ', a password reset link is on its way. Open it on this phone.'); }
+    if (mode === 'newpw') { await api('/auth/v1/user', { method: 'PUT', body: { password: pw } }); toast('New password saved ✓'); return enterApp(); }
+  } catch (e) {
+    btn.disabled = false; btn.textContent = label;
+    msg(e.offline ? 'No internet connection. Please connect and try again.' : /invalid login/i.test(e.message) ? 'Wrong email or password.' : /already registered|already exists/i.test(e.message) ? 'This email already has an account — use Sign in.' : /confirm/i.test(e.message) ? 'Please open the confirmation link we emailed you first.' : /rate|too many|security purposes/i.test(e.message) ? 'Too many attempts. Please wait a minute and try again.' : e.message);
+  }
+}
+function enterApp() { $('#auth').classList.add('hid'); $('#app').classList.remove('hid'); META = jget(METAKEY) || {}; claimDevice(); startApp(); }
+/* Session expired while working: sign in again without losing anything on this device */
+function reLogin() {
+  modal('Sign in again', `<p class="mu">Your changes are safe on this device. Sign in to continue saving them online.</p><label>Email<input id="r_em" type="email" value="${esc(SESS ? SESS.user.email : '')}" autocomplete="email"></label><label>Password<input id="r_pw" type="password" autocomplete="current-password"></label>`, () => {
+    busyBtn('Signing in…');
+    api('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email: val('r_em').toLowerCase(), password: $('#r_pw').value } }).then(j => {
+      if (META.uid && j.user.id !== META.uid) { toast('That is a different account. Sign out first to switch accounts.'); $('#mok').disabled = false; $('#mok').textContent = 'Sign in'; return; }
+      setSession(j); closeModal(); setStatus('saving'); syncNow();
+    }).catch(e => { toast(e.offline ? 'No internet connection' : /invalid/i.test(e.message) ? 'Wrong email or password' : e.message); $('#mok').disabled = false; $('#mok').textContent = 'Sign in'; });
+    return false;
+  }, 'Sign in');
+}
+
+/* =====================================================================
+   SETTINGS → ACCOUNT
+   ===================================================================== */
+function accountCard() {
+  if (!SESS) return '';
+  return `<div class="card sec-card"><h3>☁️ Account &amp; online saving</h3>
+   <p>Signed in as <b>${esc(SESS.user.email)}</b></p><p class="mu">${esc(statusText())}</p>
+   <div class="row wrap"><button class="btn sm pri" onclick="syncNow().then(render)">↻ Save / check now</button><button class="btn sm sec" onclick="historyView()">🕘 Online history</button><button class="btn sm sec" onclick="pwChange()">Change password</button><button class="btn sm dan" onclick="signOut()">Sign out</button></div></div>`;
+}
+async function historyView() {
+  modal('Online history', '<p class="mu">Loading…</p>', () => {}, 'Close'); $('#mok').previousElementSibling.classList.add('hid');
+  try {
+    const l = await api('/rest/v1/sts_snapshots?select=id,created_at,note&order=created_at.desc');
+    $('#mb').innerHTML = `<p class="mu">A copy is kept online once a day (the newest 30), plus a copy whenever versions from two devices were combined. Restoring replaces the data now in the app; the current data is saved in this history first.</p>` +
+      (l.map(s => `<div class="li"><div class="grow"><b>${fmtTime(s.created_at)}</b><br><small>${esc(s.note)}</small></div><button class="btn sm sec" onclick="restoreSnap(${s.id},'${fmtTime(s.created_at)}')">Restore</button></div>`).join('') || '<p>No copies yet. The first one is made today after your first change.</p>');
+  } catch (e) { $('#mb').innerHTML = `<p class="red">${esc(e.offline ? 'No internet connection.' : e.message)}</p>`; }
+}
+async function restoreSnap(id, when) {
+  if (!confirm('Replace the data now in the app with the copy from ' + when + '?')) return;
+  try {
+    const r = await api('/rest/v1/sts_snapshots?select=data&id=eq.' + id);
+    await snapshot(DB, 'Before restoring the copy from ' + when);
+    DB = migrate(r[0].data); save(); closeModal(); go('dash'); toast('Restored the copy from ' + when);
+  } catch (e) { toast(e.offline ? 'No internet connection' : e.message); }
+}
+function pwChange() {
+  modal('Change password', `<label>New password (at least 8 characters)<input id="c_pw" type="password" autocomplete="new-password"></label><label>Type it again<input id="c_pw2" type="password" autocomplete="new-password"></label>`, () => {
+    const a = $('#c_pw').value; if (a.length < 8) { toast('At least 8 characters'); return false; } if (a !== $('#c_pw2').value) { toast('The two passwords are not the same'); return false; }
+    busyBtn('Saving…');
+    api('/auth/v1/user', { method: 'PUT', body: { password: a } }).then(() => { closeModal(); toast('Password changed ✓'); })
+      .catch(e => { toast(e.offline ? 'No internet connection' : e.message); $('#mok').disabled = false; $('#mok').textContent = 'Save'; });
+    return false;
+  });
+}
+async function signOut() {
+  if (META.dirty) { await syncNow(); }
+  if (META.dirty && !confirm('Some changes are NOT saved online yet (no internet?). If you sign out now they will be lost. Sign out anyway?')) return;
+  if (!confirm('Sign out? Your data stays safe in your account; it is removed from this device until you sign in again.')) return;
+  try { await api('/auth/v1/logout', { method: 'POST' }); } catch (e) {}
+  [KEY, LOCKKEY, SESSKEY, METAKEY, TRYKEY].forEach(k => localStorage.removeItem(k));
+  SESS = null; location.reload();
+}
+
+/* =====================================================================
+   START: links from emails, then sign-in, then PIN, then the app
+   ===================================================================== */
+async function cloudBoot() {
+  SESS = jget(SESSKEY); META = jget(METAKEY) || {};
+  addEventListener('online', () => syncNow());
+  addEventListener('offline', () => { if (SESS) setStatus('offline'); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+  setInterval(() => { if (document.visibilityState !== 'hidden' && !META.dirty) syncNow(); }, 120e3);
+  /* email links come back as #access_token=…&type=recovery|signup, or #error=… */
+  const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  if (h.get('access_token') || h.get('error') || h.get('error_description')) {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (h.get('error_description') || h.get('error')) return showAuth('in', 'The link did not work: ' + (h.get('error_description') || h.get('error')).replace(/\+/g, ' ') + '. Please try again.');
+    try {
+      const u = await api('/auth/v1/user', { auth: false, headers: { Authorization: 'Bearer ' + h.get('access_token') } });
+      setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_at: +h.get('expires_at') || 0, expires_in: +h.get('expires_in') || 3600, user: u });
+      if (h.get('type') === 'recovery') return showAuth('newpw');
+      toast('Email confirmed ✓');
+    } catch (e) { return showAuth('in', e.offline ? 'No internet connection.' : 'The link has expired. Please sign in or ask for a new link.'); }
+  }
+  if (!SESS) return showAuth('in');
+  claimDevice(); startApp();
+}
+cloudBoot();
 </script>
 </body>
 </html>
