@@ -109,6 +109,7 @@ sts_snapshots(id, user_id -> auth.users, data jsonb, note text, created_at)
 
 ## Version history
 
+- **3.2.0**: Menu ya pembeni (sidebar) kama MaliTrack, kitufe ☰ kwenye simu; jina na "by Innovista Prime" juu; taarifa ya toleo jipya ina "Not now".
 - **3.1.0**: Android app (APK) with printing to PDF, share menu for files and update notice; Innovista Prime branding.
 - **3.0.0**: Hosted on Vercel; accounts with online saving and sync between devices; online history with restore; security headers.
 - **2.0.0**: PIN lock with encrypted storage, auto-lock and recovery code.

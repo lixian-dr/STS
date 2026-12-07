@@ -21,20 +21,29 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-s
 h2{margin:4px 0 12px;font-size:22px}h3{margin:0 0 8px;font-size:17px}h4{margin:14px 0 6px}
 p{margin:6px 0}.mu{color:var(--mu);font-size:14px}.hid{display:none!important}.c{text-align:center}.r{text-align:right}
 .red{color:var(--red);font-weight:700}.low{background:var(--redl)!important;color:var(--red)}
-#top{position:sticky;top:0;z-index:20;background:var(--p);color:#fff;padding:9px 12px 9px 14px;display:flex;align-items:center;gap:10px;min-height:52px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.ttl{display:flex;flex-direction:column;min-width:0;line-height:1.25}.ttl b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sub{font-size:12.5px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top{position:sticky;top:0;z-index:30;background:var(--p);color:#fff;padding:0 12px 0 8px;display:flex;align-items:center;gap:10px;height:56px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.menu{display:none;width:42px;height:42px;border:0;background:transparent;color:#fff;border-radius:10px;cursor:pointer;place-items:center;flex:none}
+.menu:active{background:rgba(255,255,255,.16)}
+.hlogo{width:34px;height:34px;border-radius:9px;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.ttl{display:flex;flex-direction:column;min-width:0;line-height:1.1}.ttl b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttl .by{margin-top:3px;font-size:11.5px}
 .hb{margin-left:auto;display:flex;gap:8px;flex:0 0 auto}
-@media(min-width:900px){#nav{top:52px!important}}
-#nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--bd);display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch}
-#nav button{flex:0 0 auto;min-width:74px;padding:7px 6px 8px;border:0;background:none;font-size:11px;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
-#nav .ic{font-size:21px;line-height:1.2}
-#nav button.on{color:var(--p);font-weight:700;box-shadow:inset 0 3px 0 var(--p);background:var(--pl)}
-#main{padding:14px 12px 96px;max-width:1150px;margin:0 auto}
-@media(min-width:900px){
- #nav{top:46px;right:auto;width:210px;flex-direction:column;border-top:0;border-right:1px solid var(--bd);overflow-y:auto}
- #nav button{flex-direction:row;font-size:15px;padding:13px 16px;gap:10px;justify-content:flex-start}
- #nav button.on{box-shadow:inset 4px 0 0 var(--p)}
- #main{margin-left:210px;padding:20px 24px 40px;max-width:none}
+#nav{position:fixed;top:56px;bottom:0;left:0;width:228px;z-index:25;background:#fff;border-right:1px solid var(--bd);display:flex;flex-direction:column;overflow-y:auto;padding:10px 8px}
+#nav .nsub{padding:6px 10px 10px;font-size:13px;color:var(--mu);border-bottom:1px solid var(--bd);margin-bottom:6px}
+#nav button{display:flex;align-items:center;gap:12px;min-height:46px;padding:8px 12px;border:0;border-radius:10px;background:none;font-size:15.5px;color:var(--tx);cursor:pointer;text-align:left;flex:none}
+#nav button:hover{background:var(--pl)}
+#nav .ic{font-size:20px;width:26px;text-align:center}
+#nav button.on{background:var(--p);color:#fff;font-weight:700}
+#nav .ver{margin-top:auto;padding:14px 10px 6px;font-size:12.5px;color:var(--mu);line-height:1.45;border-top:1px solid var(--bd)}
+#nav .ver a{color:var(--p);font-weight:700;text-decoration:none}
+#scrim{display:none}
+#main{margin-left:228px;padding:20px 24px 40px}
+@media(max-width:899px){
+ .menu{display:inline-grid}
+ #nav{width:270px;transform:translateX(-102%);transition:transform .2s;box-shadow:none}
+ body.nav-open #nav{transform:none;box-shadow:4px 0 24px rgba(0,0,0,.18)}
+ body.nav-open #scrim{display:block;position:fixed;inset:56px 0 0;background:rgba(0,0,0,.35);z-index:24}
+ #main{margin-left:0;padding:14px 12px 40px;max-width:1150px;margin:0 auto}
+}
 }
 /* ---------- components ---------- */
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
@@ -136,7 +145,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 .cloud.ok .dot{background:#7be0b4}.cloud.saving .dot{background:#ffd58a;animation:pulse 1s infinite}.cloud.offline .dot{background:#b9c4c0}.cloud.error .dot,.cloud.login .dot{background:#ff8a7a}
 .cloud.login{background:#ffdcd6;color:#8a1f12}
 @keyframes pulse{50%{opacity:.25}}
-#cloudTxt{font-size:12.5px}@media(max-width:430px){.ttl b{font-size:15.5px}.hbtn{padding:6px 9px}}
+#cloudTxt{font-size:12.5px}@media(max-width:430px){.tlx{display:none}.ttl b{font-size:15.5px}.hbtn{padding:6px 9px}}
 #printArea{display:none}
 @media screen{.rep .cmt{background:#fffbe6}}
 @media print{
@@ -150,8 +159,8 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 </head>
 <body>
 <div id="app">
- <header id="top"><div class="ttl"><b>Subject Teacher System</b><span id="sub"></span></div><span class="hb"><button id="inst" class="hid hbtn" onclick="installApp()" style="background:#e8a13a;color:#2b1d00">⬇ Install</button><button id="cloudBtn" class="hid hbtn cloud" onclick="cloudTap()"><span class="dot"></span><span id="cloudTxt">Account</span></button><button id="lockBtn" class="hid hbtn" onclick="lockNow()" title="Lock now" aria-label="Lock now">🔒</button></span></header>
- <nav id="nav"></nav>
+ <header id="top"><button class="menu" onclick="navToggle()" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><img class="hlogo" src="icon-192.png" alt=""><div class="ttl"><b>Subject Teacher<span class="tlx"> System</span></b><span class="by">by Innovista Prime</span></div><span class="hb"><button id="inst" class="hid hbtn" onclick="installApp()" style="background:#e8a13a;color:#2b1d00">⬇ Install</button><button id="cloudBtn" class="hid hbtn cloud" onclick="cloudTap()"><span class="dot"></span><span id="cloudTxt">Account</span></button><button id="lockBtn" class="hid hbtn" onclick="lockNow()" title="Lock now" aria-label="Lock now">🔒</button></span></header>
+ <nav id="nav"></nav><div id="scrim" onclick="navToggle(false)"></div>
  <main id="main"></main>
 </div>
 <div id="modal" class="hid"><div class="mbox"><h3 id="mt"></h3><div id="mb"></div>
@@ -453,13 +462,14 @@ function save() {
   }
   cloudDirty();                              // upload to the online account (SECTION N)
 }
-function go(view, params) { Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
+function navToggle(on) { document.body.classList.toggle('nav-open', on); }
+function go(view, params) { navToggle(false); Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
 function render() {
   const v = UI.view, cur = NAVOF[v] || v, s = DB.settings;
-  $('#nav').innerHTML = NAV.map(n => `<button class="${cur === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span class="ic">${n[1]}</span>${n[2]}</button>`).join('');
-  $('#sub').textContent = `${s.subjectEn} • Muhula ${s.term} ${s.year}`;
+  $('#nav').innerHTML = `<div class="nsub">${esc(s.subjectEn)} • Muhula ${esc(s.term)} ${esc(s.year)}</div>` + NAV.map(n => `<button class="${cur === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span class="ic">${n[1]}</span>${n[2]}</button>`).join('')
+    + `<div class="ver">Subject Teacher System v${APP_VERSION}<br>Made by <a href="#" onclick="go('settings');setTimeout(()=>{const e=$('.ip');e&&e.scrollIntoView()},50);return false">${BRAND.name}</a></div>`;
   $('#lockBtn').classList.toggle('hid', !SEC.lock);
-  try { VIEWS[v](); if (v === 'dash' && apkUpd) $('#main').insertAdjacentHTML('afterbegin', `<div class="card" style="border-left:4px solid var(--acc)"><b>A new version of the app is available (${esc(apkUpd.tag)}).</b><p class="mu">Download it and install it over this one — your data stays. Export a backup first to be safe.</p><button class="btn pri" onclick="openOut(apkUpd.url)">⬇ Download update</button></div>`); } catch (e) { console.error(e); $('#main').innerHTML = `<div class="card">Sorry, this page could not be shown: ${esc(e.message)}</div>`; }
+  try { VIEWS[v](); if (v === 'dash' && apkUpd) $('#main').insertAdjacentHTML('afterbegin', `<div class="card" style="border-left:4px solid var(--acc)"><b>A new version of the app is available (${esc(apkUpd.tag)}).</b><p class="mu">Download it and install it over this one — your data stays. Export a backup first to be safe.</p><p class="mu">If the phone says <b>App not installed</b>, uninstall the old app first, then install the new one and sign in again.</p><div class="row wrap"><button class="btn pri" onclick="openOut(apkUpd.url)">⬇ Download update</button><button class="btn" onclick="apkSkip()">Not now</button></div></div>`); } catch (e) { console.error(e); $('#main').innerHTML = `<div class="card">Sorry, this page could not be shown: ${esc(e.message)}</div>`; }
 }
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
@@ -1291,12 +1301,13 @@ function loadDemo() {
 
 /* ---------- APK: new version check and the phone's Back button ---------- */
 let apkUpd = null;
+function apkSkip() { try { localStorage.setItem('sts_apk_skip', apkUpd.tag); } catch (e) {} apkUpd = null; render(); }
 function checkApk(manual) {
   if (!CAP || !BUILD || !window.fetch) return manual && toast('Updates are checked only in the installed app');
   fetch('https://api.github.com/repos/lixian-dr/STS/releases/latest', { headers: { Accept: 'application/vnd.github+json' } }).then(r => r.ok ? r.json() : null).then(j => {
     if (!j || typeof j.html_url !== 'string' || !j.html_url.startsWith('https://github.com/lixian-dr/STS/')) return manual && toast('Could not check — try again with internet');
     const m = /(\d+)$/.exec(String(j.tag_name || ''));
-    if (m && +m[1] > BUILD) { apkUpd = { url: j.html_url, tag: String(j.tag_name) }; if (manual) go('dash'); else render(); }
+    if (m && +m[1] > BUILD) { if (!manual && localStorage.getItem('sts_apk_skip') === String(j.tag_name)) return; apkUpd = { url: j.html_url, tag: String(j.tag_name) }; if (manual) go('dash'); else render(); }
     else if (manual) toast('You have the newest version ✓');
   }).catch(() => manual && toast('Could not check — try again with internet'));
 }
@@ -1304,6 +1315,7 @@ if (CAP) {
   setTimeout(() => checkApk(), 4000);
   try { Capacitor.Plugins.App.addListener('backButton', () => {
     if (!$('#modal').classList.contains('hid')) return closeModal();
+    if (document.body.classList.contains('nav-open')) return navToggle(false);
     if (!$('#lock').classList.contains('hid') || !$('#auth').classList.contains('hid')) return Capacitor.Plugins.App.minimizeApp();
     if (UI.view !== 'dash') return go(NAVOF[UI.view] && UI.view !== NAVOF[UI.view] ? NAVOF[UI.view] : 'dash');
     Capacitor.Plugins.App.minimizeApp();
@@ -1329,7 +1341,7 @@ if (location.protocol.indexOf('http') === 0 && !CAP) {
    - localStorage[KEY] holds 'ENC1:{iv,ct}' when a PIN is set, plain JSON otherwise.
    Write order is chosen so a crash at any moment never leaves data unreadable.
    ===================================================================== */
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 const LOCKKEY = 'subjectTeacherSystem_lock_v1', TRYKEY = 'subjectTeacherSystem_tries_v1', ITER = 150000;
 const SEC = { lock: null, dk: null, raw: null, pending: null, writing: null, locked: false, last: Date.now(), pin: '' };
 const enc8 = new TextEncoder(), dec8 = new TextDecoder();
