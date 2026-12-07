@@ -1,6 +1,6 @@
 /* Service worker: keeps a copy of the app on the phone so it opens with no internet.
    Change VERSION whenever index.html changes. Student data is NOT kept here; it stays in the browser's storage. */
-const VERSION = 'sts-v3.2.0';
+const VERSION = 'sts-v3.3.0';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 /* Remove only this app's old caches (other apps on the same github.io site keep theirs) */

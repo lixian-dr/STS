@@ -639,7 +639,7 @@ VIEWS.students = function () {
   <div class="tabs"><button class="${cf ? '' : 'on'}" onclick="UI.cf='';render()">All (${DB.students.length})</button>${DB.classes.map(x => `<button class="${cf === x.id ? 'on' : ''}" onclick="UI.cf='${x.id}';render()">${esc(x.name)} (${studentsOf(x.id).length})</button>`).join('')}<button onclick="classForm()">+ Class</button></div>
   ${c ? `<div class="row wrap"><span class="mu">Form ${c.form} • teaching days: ${(c.days || []).map(d => DAYS.find(x => x[0] === d)[1]).join(', ') || 'not set'}</span><button class="btn sm sec" onclick="classForm('${c.id}')">Edit class</button><button class="btn sm dan" onclick="classDel('${c.id}')">Delete class</button></div>` : ''}
   <input type="search" placeholder="Search name or admission number" value="${esc(UI.q || '')}" oninput="UI.q=this.value;stuList()">
-  <div class="row wrap"><button class="btn pri" onclick="stuForm()">+ Student</button><button class="btn sec" onclick="bulkForm()">Bulk add (paste names)</button><button class="btn sm" onclick="exportCSV('#stuCsv','students')">CSV</button></div>
+  <div class="row wrap"><button class="btn pri" onclick="stuForm()">+ Student</button><button class="btn acc" onclick="impForm()">📂 Upload file (Excel / CSV)</button><button class="btn sec" onclick="bulkForm()">Bulk add (paste names)</button><button class="btn sm" onclick="exportCSV('#stuCsv','students')">CSV</button></div>
   <div id="stuList"></div>`;
   stuList();
 };
@@ -693,6 +693,162 @@ function bulkForm() {
     });
     save(); render(); toast(n + ' student(s) added');
   }, 'Add students');
+}
+/* ---------- upload students from a file (Excel .xlsx or CSV) ---------- */
+/* Reads the first sheet of an .xlsx file with the browser's own unzip (no libraries) */
+async function readXlsx(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('This is not an Excel (.xlsx) file');
+  const files = {}; let p = dv.getUint32(e + 16, true);
+  for (let i = 0, n = dv.getUint16(e + 10, true); i < n; i++) {
+    const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    files[td.decode(u8.subarray(p + 46, p + 46 + nl))] = { meth, csz, off }; p += 46 + nl + xl + cl;
+  }
+  async function get(name) {
+    const f = files[name]; if (!f) return null;
+    const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = u8.subarray(start, start + f.csz);
+    if (f.meth === 0) return td.decode(data);
+    if (f.meth !== 8 || typeof DecompressionStream === 'undefined') throw new Error('This phone cannot open Excel files — save the file as CSV and try again');
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+  const xml = t => new DOMParser().parseFromString(t, 'application/xml');
+  const kids = (el, tag) => [...el.getElementsByTagName('*')].filter(x => x.localName === tag);
+  let sheet = 'xl/worksheets/sheet1.xml';
+  try {
+    const wb = xml(await get('xl/workbook.xml')), rid = kids(wb, 'sheet')[0].getAttribute('r:id') || kids(wb, 'sheet')[0].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const rel = kids(xml(await get('xl/_rels/workbook.xml.rels')), 'Relationship').find(r => r.getAttribute('Id') === rid);
+    if (rel) { const t = rel.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, ''); if (files['xl/' + t]) sheet = 'xl/' + t; }
+  } catch (x) {}
+  const ssx = await get('xl/sharedStrings.xml'), ss = ssx ? kids(xml(ssx), 'si').map(si => kids(si, 't').map(t => t.textContent).join('')) : [];
+  const sx = await get(sheet); if (!sx) throw new Error('No sheet found in this Excel file');
+  const rows = [];
+  kids(xml(sx), 'row').forEach(r => {
+    const row = [];
+    kids(r, 'c').forEach(c => {
+      const ref = c.getAttribute('r') || '', col = ref.replace(/\d+/g, '').split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1, t = c.getAttribute('t');
+      const v = kids(c, 'v')[0]; let val = '';
+      if (t === 's') val = ss[+(v && v.textContent)] || '';
+      else if (t === 'inlineStr') val = kids(c, 't').map(x => x.textContent).join('');
+      else val = v ? v.textContent : '';
+      row[col >= 0 ? col : row.length] = val;
+    });
+    rows.push(Array.from(row, x => x == null ? '' : String(x).trim()));
+  });
+  return rows;
+}
+function readCsv(text) {
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/)[0] || '', d = [';', '\t', ','].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === d) { row.push(cur.trim()); cur = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur.trim()); rows.push(row); row = []; cur = ''; }
+    else cur += ch;
+  }
+  if (cur || row.length) { row.push(cur.trim()); rows.push(row); }
+  return rows;
+}
+/* Which column holds what. Works with English or Kiswahili headings; without headings, guesses from the values. */
+const IMP_COLS = { name: /^(full ?name|name|names|student'?s? name|jina( la mwanafunzi| kamili)?|majina)$/, first: /^(first ?name|jina la kwanza)$/, middle: /^(middle ?name|second ?name|jina la kati)$/, last: /^(last ?name|surname|family ?name|jina la (mwisho|ukoo))$/,
+  adm: /^(adm|adm\.? ?no\.?|admission( no\.?| number)?|reg(istration)?( no\.?| number)?|namba ya usajili|namba ya kujiunga|index ?no\.?)$/, gender: /^(sex|gender|jinsia|m\/f)$/, cls: /^(class|stream|form|darasa|kidato|mkondo)$/,
+  parent: /^(parent|guardian|parent'?s? name|guardian'?s? name|parent\/guardian|mzazi|jina la mzazi|mlezi)$/, phone: /^(phone|parent'?s? phone|phone ?no\.?|phone number|mobile|tel\.?|contact|simu|namba ya simu|simu ya mzazi)$/ };
+function impMap(rows) {
+  const norm = x => String(x || '').toLowerCase().replace(/[_*:]/g, ' ').replace(/\s+/g, ' ').trim();
+  for (let h = 0; h < Math.min(rows.length, 6); h++) {
+    const m = {}; rows[h].forEach((c, i) => { const n = norm(c); for (const k in IMP_COLS) if (m[k] == null && IMP_COLS[k].test(n)) { m[k] = i; break; } });
+    if (m.name != null || m.first != null || m.last != null) return { head: h, m };
+  }
+  /* no headings: first text column = name; a column of phone numbers = phone; M/F column = gender */
+  const m = {}, data = rows.slice(0, 30), cols = Math.max(0, ...data.map(r => r.length));
+  for (let i = 0; i < cols; i++) {
+    const v = data.map(r => r[i] || '').filter(Boolean); if (!v.length) continue;
+    if (m.phone == null && v.filter(x => normPhone(x)).length >= v.length * .6) m.phone = i;
+    else if (m.gender == null && v.every(x => impGender(x))) m.gender = i;
+    else if (m.name == null && v.filter(x => /[a-z]{2,}\s+[a-z]{2,}/i.test(x)).length >= v.length * .6) m.name = i;
+  }
+  return { head: -1, m };
+}
+function impPhone(x) { const n = normPhone(x); return n ? '0' + n.slice(3) : x; }
+function impGender(x) { const g = String(x || '').trim().toLowerCase(); return /^(m|male|me|mvulana|boy|mme|ma)$/.test(g) ? 'M' : /^(f|female|ke|msichana|girl|mke|fe)$/.test(g) ? 'F' : ''; }
+function impRows(rows) {
+  const { head, m } = impMap(rows), at = (r, k) => m[k] == null ? '' : String(r[m[k]] || '').trim();
+  if (m.name == null && m.first == null && m.last == null) return { list: [], m };
+  const list = rows.slice(head + 1).map(r => {
+    const name = (m.name != null ? at(r, 'name') : [at(r, 'first'), at(r, 'middle'), at(r, 'last')].filter(Boolean).join(' ')).replace(/\s+/g, ' ');
+    return { name, adm: at(r, 'adm').replace(/\.0$/, ''), gender: impGender(at(r, 'gender')), cls: at(r, 'cls'), parent: at(r, 'parent'), phone: impPhone(at(r, 'phone').replace(/\.0$/, '')) };
+  }).filter(x => x.name && !/^(name|jina)$/i.test(x.name) && /[a-z]/i.test(x.name));
+  return { list, m };
+}
+function impTemplate() {
+  download('students-template.csv', '﻿' + 'Name,Admission No,Gender,Class,Parent,Phone\r\nJuma Hamisi Ally,S0123/0001,M,Form 2A,Hamisi Ally,0712345678\r\nNeema Joseph Mollel,S0123/0002,F,Form 2A,Joseph Mollel,0754321098\r\n', 'text/csv');
+}
+function impForm() {
+  UI.imp = null;
+  modal('Upload students from a file', `<p class="mu">Choose an <b>Excel (.xlsx)</b> or <b>CSV</b> file with one student per row. Columns can be in any order, in English or Kiswahili: <b>Name</b> (or First / Middle / Last name), Admission No, Gender (M/F, ME/KE), Class, Parent, Phone.</p>
+   <button class="btn sm sec" onclick="impTemplate()">⬇ Download a template</button>
+   <label style="margin-top:10px">Put the students in<select id="f_ic" onchange="impPreview()">${DB.classes.length ? '' : ''}<option value="*">Class written in the file</option>${classOpts(UI.cf || '')}</select></label>
+   <label>Gender when the file has none<select id="f_ig" onchange="impPreview()"><option value="M">Male</option><option value="F">Female</option></select></label>
+   <label class="btn pri" style="display:block;text-align:center;margin:6px 0">📂 Choose file<input type="file" accept=".xlsx,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hid" onchange="impFile(this)"></label>
+   <div id="impPrev"></div>`, () => impDo(), 'Add students');
+  const sel = $('#f_ic'); if (UI.cf && byId(DB.classes, UI.cf)) sel.value = UI.cf; else if (DB.classes.length === 1) sel.value = DB.classes[0].id;
+}
+async function impFile(inp) {
+  const f = inp.files[0]; if (!f) return; const box = $('#impPrev'); box.innerHTML = '<p class="mu">Reading the file…</p>';
+  try {
+    if (/\.xls$/i.test(f.name)) throw new Error('Old Excel files (.xls) cannot be read. In Excel choose File → Save As → Excel Workbook (.xlsx) or CSV, then try again.');
+    const buf = await f.arrayBuffer(), b = new Uint8Array(buf);
+    const rows = b[0] === 0x50 && b[1] === 0x4b ? await readXlsx(buf) : readCsv(new TextDecoder().decode(buf));
+    const r = impRows(rows.filter(x => x.some(c => c)));
+    if (!r.list.length) throw new Error('No student names were found. Put the names in a column with the heading "Name" (or Jina) and try again.');
+    UI.imp = { file: f.name, ...r }; impPreview();
+  } catch (e) { UI.imp = null; box.innerHTML = `<p class="red">${esc(e.message || String(e))}</p>`; }
+  inp.value = '';
+}
+function impPlan() {
+  const im = UI.imp, cl = $('#f_ic').value, dg = $('#f_ig').value, byName = {}, newCls = [];
+  DB.classes.forEach(c => byName[c.name.toLowerCase().replace(/\s+/g, '')] = c.id);
+  const seen = new Set(DB.students.map(s => s.classId + '|' + s.name.toLowerCase().replace(/\s+/g, ' '))), seenAdm = new Set(DB.students.map(s => String(s.adm || '').toLowerCase()).filter(Boolean));
+  const out = im.list.map(x => {
+    let cid = cl, cname = '';
+    if (cl === '*') {
+      cname = x.cls || (UI.cf && byId(DB.classes, UI.cf) ? byId(DB.classes, UI.cf).name : '');
+      if (!cname) return { ...x, skip: 'no class' };
+      const k = cname.toLowerCase().replace(/\s+/g, ''); cid = byName[k];
+      if (!cid) { cid = 'new:' + k; byName[k] = cid; newCls.push({ key: cid, name: cname }); }
+    }
+    const key = cid + '|' + x.name.toLowerCase(), adm = x.adm.toLowerCase();
+    const skip = seen.has(key) || (adm && seenAdm.has(adm)) ? 'already there' : '';
+    if (!skip) { seen.add(key); if (adm) seenAdm.add(adm); }
+    return { ...x, gender: x.gender || dg, cid, cname, skip };
+  });
+  return { out, newCls };
+}
+function impPreview() {
+  const box = $('#impPrev'); if (!box || !UI.imp) return;
+  const { out, newCls } = impPlan(), ok = out.filter(x => !x.skip), sk = out.length - ok.length, m = UI.imp.m;
+  const found = { name: 'Name', first: 'First name', middle: 'Middle name', last: 'Last name', adm: 'Admission No', gender: 'Gender', cls: 'Class', parent: 'Parent', phone: 'Phone' };
+  const badPh = ok.filter(x => x.phone && !normPhone(x.phone)).length;
+  box.innerHTML = `<div class="card" style="margin:8px 0;padding:10px"><b>${esc(UI.imp.file)}</b>: ${out.length} row(s) • <b>${ok.length} to add</b>${sk ? ` • ${sk} skipped` : ''}
+    <div class="mu">Columns found: ${Object.keys(found).filter(k => m[k] != null).map(k => found[k]).join(', ')}</div>
+    ${m.cls == null && $('#f_ic').value === '*' ? `<div class="red">This file has no Class column — choose the class above.</div>` : ''}
+    ${newCls.length ? `<div class="mu">New class(es) will be created: <b>${newCls.map(c => esc(c.name)).join(', ')}</b></div>` : ''}
+    ${badPh ? `<div class="red" style="font-weight:400">${badPh} phone number(s) do not look like Tanzanian mobile numbers — check them later.</div>` : ''}</div>
+   <div class="tw" style="max-height:260px;overflow:auto"><table><tr><th>Name</th><th>Adm</th><th>G</th><th>Class</th><th>Phone</th><th></th></tr>${out.slice(0, 200).map(x => `<tr${x.skip ? ' style="opacity:.5"' : ''}><td>${esc(x.name)}</td><td>${esc(x.adm)}</td><td>${x.gender || ''}</td><td>${esc(x.cid && !x.cid.startsWith('new:') ? (byId(DB.classes, x.cid) || {}).name : x.cname)}</td><td>${esc(x.phone)}</td><td><small>${x.skip}</small></td></tr>`).join('')}</table></div>
+   ${out.length > 200 ? `<p class="mu">Showing the first 200 rows.</p>` : ''}`;
+  $('#mok').textContent = ok.length ? `Add ${ok.length} student(s)` : 'Add students';
+}
+function impDo() {
+  if (!UI.imp) { toast('Choose a file first'); return false; }
+  const { out, newCls } = impPlan(), ok = out.filter(x => !x.skip);
+  if (!ok.length) { toast('Nothing new to add'); return false; }
+  const ids = {};
+  newCls.forEach(c => { const d = c.name.match(/[1-4]/), id = uid(); ids[c.key] = id; DB.classes.push({ id, name: c.name, form: d ? +d[0] : 1, days: [] }); });
+  ok.forEach(x => DB.students.push({ id: uid(), name: x.name, adm: x.adm, gender: x.gender, classId: ids[x.cid] || x.cid, parent: x.parent, phone: x.phone, notes: [] }));
+  UI.imp = null; save(); render(); toast(ok.length + ' student(s) added' + (newCls.length ? ', ' + newCls.length + ' new class(es)' : ''));
 }
 function stuDel(id) {
   if (!confirm('Delete this student with all marks and attendance? This cannot be undone.')) return;
@@ -1341,7 +1497,7 @@ if (location.protocol.indexOf('http') === 0 && !CAP) {
    - localStorage[KEY] holds 'ENC1:{iv,ct}' when a PIN is set, plain JSON otherwise.
    Write order is chosen so a crash at any moment never leaves data unreadable.
    ===================================================================== */
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.3.0';
 const LOCKKEY = 'subjectTeacherSystem_lock_v1', TRYKEY = 'subjectTeacherSystem_tries_v1', ITER = 150000;
 const SEC = { lock: null, dk: null, raw: null, pending: null, writing: null, locked: false, last: Date.now(), pin: '' };
 const enc8 = new TextEncoder(), dec8 = new TextDecoder();

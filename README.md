@@ -16,7 +16,7 @@ Each teacher signs in with their own email and password. Their data is saved in 
 | Account | Email + password sign-in, password reset by email, same data on every device, works offline and saves online when internet returns |
 | Online history | One copy per day kept online (newest 30), plus a copy before big changes; any copy can be restored |
 | Dashboard | Today's classes, statistics, alerts (low attendance, failing students, classes behind schedule), shortcuts |
-| Classes & Students | Add, edit, move, bulk-paste students; parent phone numbers; student profile with marks, attendance, weak topics, notes and messages |
+| Classes & Students | Add, edit, move, bulk-paste students, upload students from Excel (.xlsx) or CSV; parent phone numbers; student profile with marks, attendance, weak topics, notes and messages |
 | Attendance | Present / Absent / Late / Excused per lesson, class report by date range, under-75% highlighted, one tap to message a parent |
 | Assessments | Any maximum mark, fast marks entry, ABS vs Not submitted, optional question-by-question marks linked to topics |
 | Results | Weighted term mark, grades A–F, positions with ties, class and topic analysis, charts, class comparison |
@@ -109,6 +109,7 @@ sts_snapshots(id, user_id -> auth.users, data jsonb, note text, created_at)
 
 ## Version history
 
+- **3.3.0**: Students → "Upload file": ongeza wanafunzi kutoka Excel (.xlsx) au CSV, safu kwa Kiingereza au Kiswahili, onyesho kabla ya kuongeza, nakala zinarukwa, madarasa mapya yanaundwa.
 - **3.2.0**: Menu ya pembeni (sidebar) kama MaliTrack, kitufe ☰ kwenye simu; jina na "by Innovista Prime" juu; taarifa ya toleo jipya ina "Not now".
 - **3.1.0**: Android app (APK) with printing to PDF, share menu for files and update notice; Innovista Prime branding.
 - **3.0.0**: Hosted on Vercel; accounts with online saving and sync between devices; online history with restore; security headers.
