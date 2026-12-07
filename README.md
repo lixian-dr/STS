@@ -3,6 +3,9 @@
 A web app for a Tanzanian secondary school subject teacher (O-Level, Form 1–4). It keeps class lists, attendance, marks, topic coverage and lesson logs, prints Kiswahili or English reports to PDF, and prepares WhatsApp/SMS messages to parents.
 
 **Open the app:** https://subject-teacher-system-alpha.vercel.app
+**Android app (APK):** https://github.com/lixian-dr/STS/releases/latest — download `Subject-Teacher-System.apk`
+
+Made by **Innovista Prime** · WhatsApp 0692219480
 
 Each teacher signs in with their own email and password. Their data is saved in their private online account **and** on the device, so the app works without internet, shows the same data on phone and laptop, and nothing is lost if a phone is lost.
 
@@ -34,6 +37,26 @@ Grading scale: A 75–100 (Bora Sana), B 65–74 (Vizuri Sana), C 45–64 (Vizur
 
 **Data from the earlier version (GitHub Pages address):** there, use Settings → Export backup; here, Settings → Import backup.
 
+## Android app (APK)
+
+Every change to `index.html` (or to `android-app/`) on `main` makes GitHub Actions build a new APK (5–8 minutes) and put it in **Releases**.
+
+1. Open **Releases** → newest version → download **Subject-Teacher-System.apk**.
+2. On the phone allow *Install unknown apps* for Chrome or Files, then install.
+3. Sign in with the same email and password as on the web. The same data appears.
+
+In the APK:
+- **Reports** open Android's print screen: choose a printer or **Save as PDF**.
+- **Backup and CSV files** open the phone's share menu (save to Drive or Files, or send on WhatsApp).
+- **WhatsApp/SMS** open the phone's apps with the message filled in.
+- The phone's **Back** button closes a window or returns to the Dashboard.
+- When a newer APK is in Releases, the Dashboard shows **Download update**. A new APK installs over the old one; nothing is lost.
+- Password-reset and confirmation emails open the web app; set the new password there, then sign in to the APK.
+
+You can also start a build by hand: **Actions → Jenga APK ya Android → Run workflow**.
+
+**Signing key:** every APK must be signed with the same key, or a new version will not install over the old one. The key is kept out of this public repository, in the secret **STS_KEYSTORE_B64** (Settings → Secrets and variables → Actions). Keep your copy of the key file private and safe; without it, future APKs cannot update the installed app. Before publishing on the Play Store, make a separate release key.
+
 ## How saving works
 
 - Every change is saved on the device at once and sent to your online account a few seconds later. The status at the top shows **Saved**, **Saving…**, **Offline** (changes are kept on the device and sent automatically later) or **Sign in again**.
@@ -62,6 +85,8 @@ Grading scale: A 75–100 (Bora Sana), B 65–74 (Vizuri Sana), C 45–64 (Vizur
 | `manifest.webmanifest`, `icon-192.png`, `icon-512.png` | App name and icon for installing |
 | `sw.js` | Offline support |
 | `vercel.json` | Vercel settings: security headers and caching |
+| `android-app/` | Android (APK) build: Capacitor settings, icon and splash pictures (`assets/`), print plugin (`native/`) |
+| `.github/workflows/android.yml` | Builds the APK and puts it in Releases |
 | `tests/` | Automatic tests: `node tests/run.mjs` (Node.js 20+) |
 
 Database rules (for reference):
@@ -84,6 +109,7 @@ sts_snapshots(id, user_id -> auth.users, data jsonb, note text, created_at)
 
 ## Version history
 
+- **3.1.0**: Android app (APK) with printing to PDF, share menu for files and update notice; Innovista Prime branding.
 - **3.0.0**: Hosted on Vercel; accounts with online saving and sync between devices; online history with restore; security headers.
 - **2.0.0**: PIN lock with encrypted storage, auto-lock and recovery code.
 - **1.0.0**: First version (data on the device only).

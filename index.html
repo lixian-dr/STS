@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e6b55">
+<meta name="author" content="Innovista Prime">
 <title>Subject Teacher System</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -101,6 +102,11 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 #lock{position:fixed;inset:0;z-index:40;background:linear-gradient(160deg,#0e6b55,#073d31);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
 .lk{width:100%;max-width:330px;text-align:center}
 .lkicon svg{width:78px;height:78px;border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.by{display:block;font-size:12px;font-weight:700;letter-spacing:.03em;opacity:.85;margin-top:2px}
+.ip{background:#1D3557;color:#fff;border-radius:14px;padding:18px;display:grid;gap:8px;margin-bottom:14px}.ip p{margin:0;line-height:1.45}
+.ip .wm{font-size:24px;font-weight:800;letter-spacing:-.01em}.ipmark{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#E5E5E5;color:#1D3557;font-weight:800;font-size:19px}
+.ip .btn{background:#E5E5E5;color:#1D3557;border:0;justify-self:start}
+.rfb{color:#888;font-size:8pt}
 .lkt{font-size:21px;font-weight:700;margin-top:12px}.lks{opacity:.85;margin:4px 0 20px}
 #lkDots{display:flex;gap:14px;justify-content:center;margin:6px 0}
 #lkDots i{width:15px;height:15px;border-radius:50%;border:2px solid #fff;display:block;transition:background .15s}
@@ -150,10 +156,10 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 </div>
 <div id="modal" class="hid"><div class="mbox"><h3 id="mt"></h3><div id="mb"></div>
  <div class="row end"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn pri" id="mok">Save</button></div></div></div>
-<div id="auth" class="hid"><div class="au"><div class="lkicon"><svg viewBox="0 0 512 512"><rect width="512" height="512" fill="#0e6b55"/><rect x="150" y="120" width="212" height="280" rx="22" fill="#fff"/><rect x="206" y="98" width="100" height="48" rx="14" fill="#e8a13a"/><path d="M186 214l24 24 44-48" fill="none" stroke="#0e6b55" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="272" y="206" width="60" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="274" width="146" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="320" width="34" height="46" rx="5" fill="#e8a13a"/><rect x="232" y="300" width="34" height="66" rx="5" fill="#0e6b55"/><rect x="278" y="334" width="34" height="32" rx="5" fill="#c0392b"/></svg></div><div class="lkt">Subject Teacher System</div><div class="lks" style="margin-bottom:0">Marks • Attendance • Topics • Reports • Parents</div>
+<div id="auth" class="hid"><div class="au"><div class="lkicon"><svg viewBox="0 0 512 512"><rect width="512" height="512" fill="#0e6b55"/><rect x="150" y="120" width="212" height="280" rx="22" fill="#fff"/><rect x="206" y="98" width="100" height="48" rx="14" fill="#e8a13a"/><path d="M186 214l24 24 44-48" fill="none" stroke="#0e6b55" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="272" y="206" width="60" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="274" width="146" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="320" width="34" height="46" rx="5" fill="#e8a13a"/><rect x="232" y="300" width="34" height="66" rx="5" fill="#0e6b55"/><rect x="278" y="334" width="34" height="32" rx="5" fill="#c0392b"/></svg></div><div class="lkt">Subject Teacher System<span class="by">by Innovista Prime</span></div><div class="lks" style="margin-bottom:0">Marks • Attendance • Topics • Reports • Parents</div>
 <div class="aucard"><div class="tabs" id="auTabs"></div><div id="auBody"></div></div>
 <p class="auf">🔐 Your work is saved in your own private online account <b>and</b> on this phone: it works without internet, appears on your laptop too, and is safe if the phone is lost.</p></div></div>
-<div id="lock" class="hid"><div class="lk"><div class="lkicon"><svg viewBox="0 0 512 512"><rect width="512" height="512" fill="#0e6b55"/><rect x="150" y="120" width="212" height="280" rx="22" fill="#fff"/><rect x="206" y="98" width="100" height="48" rx="14" fill="#e8a13a"/><path d="M186 214l24 24 44-48" fill="none" stroke="#0e6b55" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="272" y="206" width="60" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="274" width="146" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="320" width="34" height="46" rx="5" fill="#e8a13a"/><rect x="232" y="300" width="34" height="66" rx="5" fill="#0e6b55"/><rect x="278" y="334" width="34" height="32" rx="5" fill="#c0392b"/></svg></div><div class="lkt">Subject Teacher System</div><div class="lks" id="lkHello">Enter your PIN</div><div id="lkDots"></div><div class="lkm" id="lkMsg"></div><div class="pad"><button onclick="lkKey('1')">1</button><button onclick="lkKey('2')">2</button><button onclick="lkKey('3')">3</button><button onclick="lkKey('4')">4</button><button onclick="lkKey('5')">5</button><button onclick="lkKey('6')">6</button><button onclick="lkKey('7')">7</button><button onclick="lkKey('8')">8</button><button onclick="lkKey('9')">9</button><button class="tx" onclick="lkForgot()">Forgot?</button><button onclick="lkKey('0')">0</button><button class="tx" onclick="lkKey('del')" aria-label="Delete">⌫</button></div></div></div>
+<div id="lock" class="hid"><div class="lk"><div class="lkicon"><svg viewBox="0 0 512 512"><rect width="512" height="512" fill="#0e6b55"/><rect x="150" y="120" width="212" height="280" rx="22" fill="#fff"/><rect x="206" y="98" width="100" height="48" rx="14" fill="#e8a13a"/><path d="M186 214l24 24 44-48" fill="none" stroke="#0e6b55" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><rect x="272" y="206" width="60" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="274" width="146" height="16" rx="8" fill="#9cc9bb"/><rect x="186" y="320" width="34" height="46" rx="5" fill="#e8a13a"/><rect x="232" y="300" width="34" height="66" rx="5" fill="#0e6b55"/><rect x="278" y="334" width="34" height="32" rx="5" fill="#c0392b"/></svg></div><div class="lkt">Subject Teacher System<span class="by">by Innovista Prime</span></div><div class="lks" id="lkHello">Enter your PIN</div><div id="lkDots"></div><div class="lkm" id="lkMsg"></div><div class="pad"><button onclick="lkKey('1')">1</button><button onclick="lkKey('2')">2</button><button onclick="lkKey('3')">3</button><button onclick="lkKey('4')">4</button><button onclick="lkKey('5')">5</button><button onclick="lkKey('6')">6</button><button onclick="lkKey('7')">7</button><button onclick="lkKey('8')">8</button><button onclick="lkKey('9')">9</button><button class="tx" onclick="lkForgot()">Forgot?</button><button onclick="lkKey('0')">0</button><button class="tx" onclick="lkKey('del')" aria-label="Delete">⌫</button></div></div></div>
 <div id="toast"></div>
 <div id="printArea"></div>
 <script>
@@ -453,7 +459,7 @@ function render() {
   $('#nav').innerHTML = NAV.map(n => `<button class="${cur === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span class="ic">${n[1]}</span>${n[2]}</button>`).join('');
   $('#sub').textContent = `${s.subjectEn} • Muhula ${s.term} ${s.year}`;
   $('#lockBtn').classList.toggle('hid', !SEC.lock);
-  try { VIEWS[v](); } catch (e) { console.error(e); $('#main').innerHTML = `<div class="card">Sorry, this page could not be shown: ${esc(e.message)}</div>`; }
+  try { VIEWS[v](); if (v === 'dash' && apkUpd) $('#main').insertAdjacentHTML('afterbegin', `<div class="card" style="border-left:4px solid var(--acc)"><b>A new version of the app is available (${esc(apkUpd.tag)}).</b><p class="mu">Download it and install it over this one — your data stays. Export a backup first to be safe.</p><button class="btn pri" onclick="openOut(apkUpd.url)">⬇ Download update</button></div>`); } catch (e) { console.error(e); $('#main').innerHTML = `<div class="card">Sorry, this page could not be shown: ${esc(e.message)}</div>`; }
 }
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
@@ -471,8 +477,22 @@ function gb(g) { return g ? `<span class="g g${g.g}">${g.g}</span>` : '-'; }
 function needClass() { return `<div class="card"><p>Add a class first.</p><button class="btn pri" onclick="classForm()">+ Add class</button> <button class="btn sec" onclick="loadDemo()">Load demo data</button></div>`; }
 function validClass(id) { return id && byId(DB.classes, id) ? id : (DB.classes[0] ? DB.classes[0].id : ''); }
 
+/* ---------- Android app (APK, built with Capacitor) ---------- */
+const BRAND = { name: 'Innovista Prime', wa: '0692219480', waIntl: '255692219480' }, BUILD = 0, WEB_URL = 'https://subject-teacher-system-alpha.vercel.app/';
+const CAP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+let PRN = null;
+/* In the APK a file is written to the app's cache and opened in the phone's share menu (Drive, WhatsApp, Files…) */
+async function capFile(name, text) {
+  try { const P = Capacitor.Plugins, r = await P.Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+    try { await P.Share.share({ title: name, url: r.uri, dialogTitle: name }); } catch (e) {} }
+  catch (e) { console.error(e); toast('Could not create the file: ' + (e.message || e)); }
+}
+/* Open a link outside the app (WhatsApp, SMS, browser) */
+function openOut(u) { if (CAP || !window.open(u, '_blank')) location.href = u; }
+
 /* ---------- downloads / CSV / print ---------- */
 function download(name, text, mime) {
+  if (CAP) return capFile(name, text);
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime || 'text/plain' })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
@@ -491,7 +511,13 @@ function exportCSV(sel, name) {
 function doPrint(html, landscape) {
   $('#pgStyle').textContent = `@page{size:A4 ${landscape ? 'landscape' : 'portrait'};margin:12mm 11mm 15mm;@bottom-center{content:"${T('Ukurasa', 'Page')} " counter(page) " / " counter(pages);font-size:9pt}}`;
   $('#printArea').innerHTML = html;
-  setTimeout(() => window.print(), 200);
+  setTimeout(() => {
+    if (!CAP) return window.print();
+    /* Android: the phone's print screen, which also has "Save as PDF" */
+    try { PRN = PRN || (Capacitor.registerPlugin ? Capacitor.registerPlugin('StsPrint') : Capacitor.Plugins.StsPrint);
+      PRN.print({ name: 'Subject Teacher System', landscape: !!landscape }).catch(e => toast('Could not open printing: ' + (e.message || e))); }
+    catch (e) { toast('Could not open printing'); }
+  }, 300);
 }
 
 /* ---------- SVG charts (no libraries) ---------- */
@@ -961,7 +987,7 @@ function repHead() {
 }
 function repWrap(title, sub, body) {
   return `<div class="rep"><table class="rw"><thead><tr><td>${repHead()}</td></tr></thead><tbody><tr><td><h3 class="rt1">${title}</h3>${sub ? `<div class="rsub">${sub}</div>` : ''}${body}
-  <div class="rf">${T('Imetolewa tarehe', 'Generated on')} ${fmtDate(today())} • ${T('Mwalimu wa somo', 'Subject teacher')}: ${esc(DB.settings.teacher)}${DB.settings.phone ? ' • ' + esc(DB.settings.phone) : ''}</div></td></tr></tbody></table></div>`;
+  <div class="rf">${T('Imetolewa tarehe', 'Generated on')} ${fmtDate(today())} • ${T('Mwalimu wa somo', 'Subject teacher')}: ${esc(DB.settings.teacher)}${DB.settings.phone ? ' • ' + esc(DB.settings.phone) : ''}<br><span class="rfb">Subject Teacher System • ${T('Imetengenezwa na', 'Made by')} ${BRAND.name}</span></div></td></tr></tbody></table></div>`;
 }
 const sigLine = l => `<div>${l}: ____________________</div>`;
 
@@ -1140,7 +1166,7 @@ function queueHTML() {
 }
 function qOpen(method) {
   const it = UI.queue.items[UI.queue.i]; it.method = method;
-  if (method === 'WhatsApp') window.open(waLink(it.phone, it.text), '_blank');
+  if (method === 'WhatsApp') openOut(waLink(it.phone, it.text));
   else if (method === 'SMS') window.location.href = smsLink(it.phone, it.text);
   else copyText(it.text);
 }
@@ -1184,7 +1210,13 @@ VIEWS.settings = function () {
    <div class="short"><button class="btn pri" onclick="exportBackup()">💾 Export backup</button><label class="btn sec" style="margin:0">📂 Import backup<input type="file" accept=".json,application/json" class="hid" onchange="importBackup(this)"></label>
    <button class="btn acc" onclick="newTerm()">🗓️ Start new term</button><button class="btn" onclick="loadDemo()">Load demo data</button><button class="btn dan" onclick="clearAll()">Clear all data</button></div>
    ${DB.archives.length ? `<h4>Archived terms</h4>${DB.archives.map((a, i) => `<div class="li"><div class="grow"><b>Muhula ${a.term} ${a.year}</b> <small>archived ${fmtDate(a.date)} • ${a.data.assessments.length} assessments, ${a.data.attendance.length} registers</small></div><button class="btn sm sec" onclick="download('archive-${a.term}-${a.year}.json',JSON.stringify(DB.archives[${i}]),'application/json')">Download</button><button class="btn sm dan" onclick="if(confirm('Delete this archive for good?')){DB.archives.splice(${i},1);save();render()}">✕</button></div>`).join('')}` : ''}</div>
-  <div class="card"><h3>About</h3><p class="mu">Subject Teacher System v${APP_VERSION} • works offline • ${SESS ? 'saved to your private online account' : 'your data stays on this device'}${location.protocol.indexOf('http') === 0 ? '' : ' • opened as a file (install from the web address for the full app)'}.</p></div>`;
+  <div class="card"><h3>About</h3><p class="mu">Subject Teacher System v${APP_VERSION}${BUILD ? ' (build ' + BUILD + ')' : ''} • ${CAP ? 'Android app' : 'web app'} • works offline • ${SESS ? 'saved to your private online account' : 'your data stays on this device'}${location.protocol.indexOf('http') === 0 || CAP ? '' : ' • opened as a file (install from the web address for the full app)'}.</p>
+   <div class="ip"><div style="opacity:.8;font-size:13px">Made by</div><div class="row" style="gap:12px;align-items:center;margin:0"><span class="ipmark">IP</span><span class="wm">${BRAND.name}</span></div>
+   <p>Innovista Prime builds digital systems for teachers and schools, and provides notes, schemes of work and lesson plans.</p>
+   <p>Need help, training or a system of your own? <b>WhatsApp: ${BRAND.wa}</b></p>
+   <button class="btn" onclick="openOut('https://wa.me/' + BRAND.waIntl + '?text=' + encodeURIComponent('Habari Innovista Prime, nahitaji msaada kuhusu Subject Teacher System.'))">💬 WhatsApp Innovista Prime</button>
+   <p style="opacity:.7;font-size:12.5px">© ${new Date().getFullYear()} ${BRAND.name}. All rights reserved.</p></div>
+   ${CAP ? `<button class="btn sm sec" onclick="checkApk(true)">Check for app update</button>` : ''}</div>`;
 };
 function setCat(i, k, v) { DB.settings.categories[i][k] = k === 'weight' ? (+v || 0) : v; save(); render(); }
 function catDel(i) {
@@ -1196,7 +1228,7 @@ function logoUp(inp) {
   r.onload = () => { const img = new Image(); img.onload = () => { const k = Math.min(1, 240 / Math.max(img.width, img.height)), cv = document.createElement('canvas'); cv.width = img.width * k; cv.height = img.height * k; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); setS('logo', cv.toDataURL('image/png')); }; img.src = r.result; };
   r.readAsDataURL(file);
 }
-function exportBackup() { DB.lastBackup = new Date().toISOString(); save(); download('subject-teacher-backup-' + today() + '.json', JSON.stringify(DB), 'application/json'); toast('Backup file saved to Downloads'); render(); }
+function exportBackup() { DB.lastBackup = new Date().toISOString(); save(); download('subject-teacher-backup-' + today() + '.json', JSON.stringify(DB), 'application/json'); toast(CAP ? 'Choose where to keep the backup file' : 'Backup file saved to Downloads'); render(); }
 function importBackup(inp) {
   const file = inp.files[0]; if (!file) return; const r = new FileReader();
   r.onload = () => {
@@ -1257,10 +1289,31 @@ function loadDemo() {
 }
 
 
+/* ---------- APK: new version check and the phone's Back button ---------- */
+let apkUpd = null;
+function checkApk(manual) {
+  if (!CAP || !BUILD || !window.fetch) return manual && toast('Updates are checked only in the installed app');
+  fetch('https://api.github.com/repos/lixian-dr/STS/releases/latest', { headers: { Accept: 'application/vnd.github+json' } }).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || typeof j.html_url !== 'string' || !j.html_url.startsWith('https://github.com/lixian-dr/STS/')) return manual && toast('Could not check — try again with internet');
+    const m = /(\d+)$/.exec(String(j.tag_name || ''));
+    if (m && +m[1] > BUILD) { apkUpd = { url: j.html_url, tag: String(j.tag_name) }; if (manual) go('dash'); else render(); }
+    else if (manual) toast('You have the newest version ✓');
+  }).catch(() => manual && toast('Could not check — try again with internet'));
+}
+if (CAP) {
+  setTimeout(() => checkApk(), 4000);
+  try { Capacitor.Plugins.App.addListener('backButton', () => {
+    if (!$('#modal').classList.contains('hid')) return closeModal();
+    if (!$('#lock').classList.contains('hid') || !$('#auth').classList.contains('hid')) return Capacitor.Plugins.App.minimizeApp();
+    if (UI.view !== 'dash') return go(NAVOF[UI.view] && UI.view !== NAVOF[UI.view] ? NAVOF[UI.view] : 'dash');
+    Capacitor.Plugins.App.minimizeApp();
+  }); } catch (e) { console.error(e); }
+}
+
 /* ---------- installable app (only active when the page is served from a website, not from a local file) ---------- */
 let installEvt = null;
 function installApp() { if (!installEvt) return; installEvt.prompt(); installEvt = null; $('#inst').classList.add('hid'); }
-if (location.protocol.indexOf('http') === 0) {
+if (location.protocol.indexOf('http') === 0 && !CAP) {
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#inst').classList.remove('hid'); });
   window.addEventListener('appinstalled', () => { $('#inst').classList.add('hid'); toast('App installed ✓'); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.error(e));
@@ -1276,7 +1329,7 @@ if (location.protocol.indexOf('http') === 0) {
    - localStorage[KEY] holds 'ENC1:{iv,ct}' when a PIN is set, plain JSON otherwise.
    Write order is chosen so a crash at any moment never leaves data unreadable.
    ===================================================================== */
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.1.0';
 const LOCKKEY = 'subjectTeacherSystem_lock_v1', TRYKEY = 'subjectTeacherSystem_tries_v1', ITER = 150000;
 const SEC = { lock: null, dk: null, raw: null, pending: null, writing: null, locked: false, last: Date.now(), pin: '' };
 const enc8 = new TextEncoder(), dec8 = new TextDecoder();
@@ -1508,7 +1561,7 @@ let SESS = null, META = {};
 function jget(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function saveSess() { if (SESS) localStorage.setItem(SESSKEY, JSON.stringify(SESS)); else localStorage.removeItem(SESSKEY); }
 function saveMeta() { localStorage.setItem(METAKEY, JSON.stringify(META)); }
-function appUrl() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+function appUrl() { if (CAP) return WEB_URL; return location.origin + location.pathname.replace(/index\.html$/, ''); }
 function deviceName() { const u = navigator.userAgent || ''; return /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone/iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Browser'; }
 function fmtTime(t) { if (!t) return '-'; const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`; }
 function hasContent(d) { return !!(d && (d.students.length || d.classes.length || d.assessments.length || d.topics.length)); }

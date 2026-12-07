@@ -1,0 +1,99 @@
+name: Jenga APK ya Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'manifest.webmanifest'
+      - 'icon-*.png'
+      - 'android-app/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Andaa faili za app
+        run: |
+          mkdir -p www
+          cp ../index.html ../manifest.webmanifest ../icon-192.png ../icon-512.png www/
+          sed -i "s/BUILD = 0,/BUILD = ${{ github.run_number }},/" www/index.html
+          grep -o "BUILD = [0-9]*" www/index.html
+
+      - name: Weka dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Ongeza Android
+        run: npx cap add android
+
+      - name: Weka plugin ya kuchapisha (print / Save as PDF)
+        run: |
+          D=android/app/src/main/java/tz/innovista/sts
+          mkdir -p "$D"
+          cp native/MainActivity.java native/StsPrintPlugin.java "$D/"
+          ls "$D"
+
+      - name: Tengeneza icon na splash
+        continue-on-error: true
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#0e6b55' --splashBackgroundColor '#0e6b55' --splashBackgroundColorDark '#073d31'
+
+      - name: Sync
+        run: npx cap sync android
+
+      - name: Jenga APK
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Saini APK kwa ufunguo wa kudumu (masasisho yaingie juu ya app iliyopo)
+        env:
+          KS: ${{ secrets.STS_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS" ]; then
+            echo "::warning::Secret STS_KEYSTORE_B64 haipo. APK imesainiwa kwa ufunguo wa muda: itasakinishwa, lakini toleo lijalo halitaingia juu yake."
+            cp android/app/build/outputs/apk/debug/app-debug.apk ../Subject-Teacher-System.apk
+            exit 0
+          fi
+          echo "$KS" | tr -d ' \r\n' | base64 -d > signing.keystore
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BT/apksigner" sign --ks signing.keystore --ks-pass pass:android --ks-key-alias sts --key-pass pass:android \
+            --out ../Subject-Teacher-System.apk android/app/build/outputs/apk/debug/app-debug.apk
+          rm signing.keystore
+          "$BT/apksigner" verify --print-certs ../Subject-Teacher-System.apk | tee certs.txt
+          grep -qi "SHA-256 digest: 6bdb18fa739300a1af984ed07302a93666a8a35653ec9f8bcd59620833ec07e3" certs.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Subject-Teacher-System-APK
+          path: Subject-Teacher-System.apk
+
+      - name: Weka APK kwenye Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.1.${{ github.run_number }}
+          name: Subject Teacher System v3.1.${{ github.run_number }}
+          body: |
+            Pakua **Subject-Teacher-System.apk** hapa chini na uisakinishe kwenye simu ya Android.
+            Imetengenezwa na **Innovista Prime** (WhatsApp 0692219480).
+            Data yako iko kwenye akaunti yako mtandaoni, kwa hiyo APK mpya inasakinishwa juu ya iliyopo bila kupoteza kitu.
+          files: Subject-Teacher-System.apk

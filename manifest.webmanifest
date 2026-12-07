@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Subject Teacher System",
   "short_name": "Teacher",
-  "description": "Offline marks, attendance, topics, PDF reports and parent messages for a secondary school subject teacher.",
+  "description": "Offline marks, attendance, topics, PDF reports and parent messages for a secondary school subject teacher. Made by Innovista Prime.",
   "lang": "en",
   "start_url": "./index.html",
   "scope": "./",

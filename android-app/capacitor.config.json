@@ -1,0 +1,6 @@
+{
+  "appId": "tz.innovista.sts",
+  "appName": "Subject Teacher",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0e6b55" }
+}
