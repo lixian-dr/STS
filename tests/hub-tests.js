@@ -12,6 +12,7 @@
   const hub = () => JSON.parse(localStorage.getItem(HK) || 'null');
 
   ok(ONHUB === true, 'served at /sts/ counts as the Hub');
+  { const h = document.getElementById('shule-home'); ok(h && h.href === '/', 'inside Innovista Shule: a button back to its home'); }
   // 1. signed in on the Hub only: STS opens without its own sign-in
   const h1 = hubSignIn(); await open();
   ok(!authShown() && SESS && SESS.user.id === usr.id && SESS.access_token === h1.access_token, 'Hub sign-in reused, no second sign-in');
