@@ -1081,11 +1081,67 @@ VIEWS.topics = function () {
   UI.tt = UI.tt || 'syl';
   $('#main').innerHTML = '<h2>Topics &amp; Lessons</h2>' + tabs('tt', [['syl', 'Scheme of work'], ['cov', 'Coverage'], ['log', 'Lesson log']]) + ({ syl: topSyl, cov: topCov, log: topLog }[UI.tt])();
 };
+/* ---------- Pull from the Teaching Planner (the system owner's own account only) ----------
+   Reads the owner's Planner row (tp_data: stsExport + lessons) and, after a preview, adds or updates
+   STS Topics (topic, subtopics, planned week) for STS's own subject and current term, Forms 1–4,
+   and adds the dated lesson plans to the Lesson log. Nothing is deleted; nothing changes until OK. */
+const FORM_N = { I: 1, II: 2, III: 3, IV: 4 };
+async function checkPlannerOwner() {
+  if (!SESS || UI.isOwner != null) return;
+  try { const a = await api('/rest/v1/rpc/planner_my_access', { method: 'POST', body: {} }); UI.isOwner = !!(a && a.owner); } catch (e) { UI.isOwner = null; return; }
+  if (UI.isOwner && UI.view === 'topics') render();
+}
+function planPreview(x, lessons) {
+  const subj = DB.settings.subjectEn, term = DB.settings.term || 'I', ex = x && x.subjects && x.subjects[subj];
+  if (!ex) return { error: `The Planner has no ${subj} scheme. Choose a subject the Planner has, in STS Settings.` };
+  const topics = [], adds = [], ups = [], idTopic = {};
+  Object.keys(FORM_N).forEach(f => (ex[f] || []).filter(t => t.term === term).forEach(t => {
+    const form = FORM_N[f], old = DB.topics.find(o => o.form == form && o.title.trim().toLowerCase() === t.topic.trim().toLowerCase());
+    const it = { form, title: t.topic, subs: t.subs, week: t.week, old }; topics.push(it); t.ids.forEach(id => { idTopic[id] = it; });
+    if (!old) adds.push(it); else if (old.week !== t.week || t.subs.some(s => !(old.subs || []).includes(s))) ups.push(it);
+  }));
+  const have = new Set(DB.lessons.map(l => l.planId).filter(Boolean)), less = [], noClass = [];
+  (lessons || []).filter(l => l && l.subject === subj && l.date && !have.has(l.id)).forEach(l => {
+    const form = FORM_N[l.form], dow = new Date(l.date + 'T12:00:00').getDay(), ofForm = DB.classes.filter(c => c.form == form);
+    const cls = ofForm.find(c => (c.days || []).includes(dow)) || ofForm[0];
+    if (!cls) { noClass.push(l); return; }
+    less.push({ l, cls, topic: idTopic[l.rowId] || null });
+  });
+  const ts = x.terms && x.terms[term] && x.terms[term].open;
+  return { subj, term, topics, adds, ups, less, noClass, ts };
+}
+async function pullFromPlanner() {
+  let row;
+  try { row = (await api('/rest/v1/tp_data?select=export:data->stsExport,lessons:data->lessons&user_id=eq.' + SESS.user.id))[0]; }
+  catch (e) { return toast(e.offline ? 'No internet connection' : 'Could not read the Planner: ' + e.message); }
+  if (!row || !row.export) return toast('Open the Teaching Planner once (signed in as you), then try again.');
+  const P = planPreview(row.export, row.lessons);
+  if (P.error) return toast(P.error);
+  const li = a => a.map(t => `<li>Form ${t.form}: ${esc(t.title)}${t.week ? ' — week ' + t.week : ''}</li>`).join('');
+  modal('Pull from Planner', `<p>${esc(P.subj)}, term ${esc(P.term)}, Forms 1–4. Nothing is deleted.</p>
+    <p><b>${P.adds.length}</b> new topic(s)${P.adds.length ? `<ul>${li(P.adds)}</ul>` : ''}</p>
+    <p><b>${P.ups.length}</b> topic(s) updated (planned week or subtopics)${P.ups.length ? `<ul>${li(P.ups)}</ul>` : ''}</p>
+    <p><b>${P.less.length}</b> lesson plan(s) added to the Lesson log${P.less.length ? `<ul>${P.less.map(x => `<li>${fmtDate(x.l.date)} • ${esc(x.cls.name)} • ${esc(x.topic ? x.topic.title : x.l.act || '')}</li>`).join('')}</ul>` : ''}</p>
+    ${P.noClass.length ? `<p class="mu">${P.noClass.length} lesson plan(s) skipped: no STS class of that form.</p>` : ''}
+    ${P.ts && P.ts !== DB.settings.termStart ? `<label class="row"><input type="checkbox" id="f_ts" checked style="width:auto"> Set term start to ${fmtDate(P.ts)} (the Planner's term ${esc(P.term)} opening), so planned weeks match</label>` : ''}`,
+    () => { applyPlan(P, !!($('#f_ts') && $('#f_ts').checked)); }, 'Pull');
+}
+function applyPlan(P, setTs) {
+  let order = DB.topics.reduce((m, t) => Math.max(m, t.order || 0), 0);
+  P.topics.forEach(it => {
+    if (it.old) { it.old.week = it.week; it.subs.forEach(s => { if (!(it.old.subs || (it.old.subs = [])).includes(s)) it.old.subs.push(s); }); it.id = it.old.id; }
+    else { it.id = uid(); DB.topics.push({ id: it.id, form: it.form, title: it.title, subs: it.subs.slice(), week: it.week, order: ++order }); }
+  });
+  P.less.forEach(x => DB.lessons.push({ id: uid(), date: x.l.date, classId: x.cls.id, period: 1, topicId: x.topic ? x.topic.id : '', sub: x.l.act || '', taught: '', homework: '',
+    notes: 'From the Teaching Planner', planId: x.l.id }));
+  if (setTs) DB.settings.termStart = P.ts;
+  save(); render(); toast(`Pulled: ${P.adds.length} new topic(s), ${P.ups.length} updated, ${P.less.length} lesson(s)`);
+}
 function formTopics(f) { return DB.topics.filter(t => t.form == f).sort((a, b) => a.order - b.order); }
 function topSyl() {
   UI.tf = UI.tf || (DB.classes[0] ? DB.classes[0].form : 1); const l = formTopics(UI.tf);
   return `<div class="tabs">${[1, 2, 3, 4].map(f => `<button class="${UI.tf == f ? 'on' : ''}" onclick="UI.tf=${f};render()">Form ${f} (${formTopics(f).length})</button>`).join('')}</div>
-  <div class="row"><button class="btn pri" onclick="topicForm()">+ Topic</button></div>` +
+  <div class="row"><button class="btn pri" onclick="topicForm()">+ Topic</button>${UI.isOwner ? '<button class="btn acc" onclick="pullFromPlanner()">Vuta kutoka Mpango (Pull from Planner)</button>' : ''}</div>` +
     (l.map((t, i) => `<div class="li"><div class="grow"><b>${i + 1}. ${esc(t.title)}</b> <small>${t.week ? '• planned week ' + t.week : ''}</small>${(t.subs || []).length ? '<br><small>' + t.subs.map(esc).join(' • ') + '</small>' : ''}</div>
      <button class="btn sm" onclick="topicMove('${t.id}',-1)">↑</button><button class="btn sm" onclick="topicMove('${t.id}',1)">↓</button><button class="btn sm sec" onclick="topicForm('${t.id}')">Edit</button><button class="btn sm dan" onclick="topicDel('${t.id}')">✕</button></div>`).join('') || '<p class="mu">No topics for this form yet.</p>');
 }
@@ -1702,6 +1758,7 @@ function securityCard() {
    SECTION L: START
    ===================================================================== */
 function startApp() {
+  setTimeout(checkPlannerOwner, 1500);
   ['pointerdown', 'keydown', 'touchstart'].forEach(e => addEventListener(e, () => { SEC.last = Date.now(); }, { passive: true }));
   setInterval(idleCheck, 15e3);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') idleCheck(); else pump(); });
