@@ -940,7 +940,7 @@ function topicOpts(sel) {
 VIEWS.assess = function () {
   if (!DB.classes.length) { $('#main').innerHTML = '<h2>Assessments</h2>' + needClass(); return; }
   const cf = UI.af || '', l = DB.assessments.filter(a => !cf || a.classIds.includes(cf)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  $('#main').innerHTML = `<h2>Assessments</h2><div class="row wrap"><button class="btn pri" onclick="assessForm()">+ New assessment</button><select style="max-width:200px;margin:0" onchange="UI.af=this.value;render()">${classOpts(cf, 'All classes')}</select></div>` +
+  $('#main').innerHTML = `<h2>Assessments</h2><div class="row wrap"><button class="btn pri" onclick="assessForm()">+ New assessment</button>${UI.isOwner ? '<button class="btn acc" onclick="pullFromResults()">Vuta kutoka Matokeo (Pull from Results)</button>' : ''}<select style="max-width:200px;margin:0" onchange="UI.af=this.value;render()">${classOpts(cf, 'All classes')}</select></div>` +
     (l.map(a => {
       const sts = DB.students.filter(s => a.classIds.includes(s.classId)), done = sts.filter(s => markOf(a, s.id).st !== 'ABS').length;
       return `<div class="card"><b>${esc(a.title)}</b> <span class="mu">/${a.max}${a.questions && a.questions.length ? ' • ' + a.questions.length + ' questions' : ''}</span><br><small class="mu">${esc(catName(a.catId))} • ${fmtDate(a.date)} • ${a.classIds.map(i => esc((byId(DB.classes, i) || {}).name || '')).join(', ')} • marks entered: ${done}/${sts.length}</small>
@@ -976,6 +976,128 @@ function qSetup() { qRead(); const n = Math.max(0, Math.min(40, +val('f_qn') || 
 function qRender() { $('#qrows').innerHTML = UI.fq.map(q => `<div class="row qr"><input class="ql" value="${esc(q.label)}" style="width:64px;margin:0"><input class="qm" type="number" inputmode="decimal" value="${q.max}" title="max" style="width:70px;margin:0"><select class="qt" style="margin:0">${topicOpts(q.topicId)}</select></div>`).join(''); }
 function assessDel(id) { if (!confirm('Delete this assessment and all its marks?')) return; DB.assessments = DB.assessments.filter(a => a.id !== id); save(); render(); }
 
+/* ---------- matching names from files and other apps to STS students ----------
+   Admission number first; then the same name; then the same words in any order; then the same first and last name.
+   Only a single, unambiguous match counts. */
+const nmKey = x => String(x || '').toUpperCase().normalize('NFKD').replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const nmSet = x => nmKey(x).split(' ').filter(Boolean).sort().join(' ');
+function matchStudent(name, adm, pool) {
+  const one = h => h.length === 1 ? h[0] : null;
+  const A = String(adm || '').trim().toUpperCase();
+  if (A) { const h = one(pool.filter(s => String(s.adm || '').trim().toUpperCase() === A)); if (h) return h; }
+  const k = nmKey(name); if (!k) return null;
+  let h = one(pool.filter(s => nmKey(s.name) === k)); if (h) return h;
+  h = one(pool.filter(s => nmSet(s.name) === nmSet(name))); if (h) return h;
+  const t = k.split(' '); if (t.length < 2) return null;
+  return one(pool.filter(s => { const u = nmKey(s.name).split(' '); return u[0] === t[0] && u[u.length - 1] === t[t.length - 1]; }));
+}
+
+/* ---------- upload marks from Excel or CSV ---------- */
+function marksTemplate() {
+  const a = byId(DB.assessments, UI.aid), c = byId(DB.classes, UI.mc); if (!a || !c) return;
+  const q = a.questions && a.questions.length, cell = v => /[",;\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+  const head = ['Name', 'Adm No'].concat(q ? a.questions.map(x => `${x.label} (/${x.max})`) : [`Mark (/${a.max})`]);
+  const rows = [head].concat(studentsOf(c.id).map(s => [s.name, s.adm || ''].concat(q ? a.questions.map(() => '') : [''])));
+  download(`${a.title} - ${c.name} marks.csv`, '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv');
+}
+function markCols(rows, a) {
+  const norm = x => String(x || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[_*:]/g, ' ').replace(/\s+/g, ' ').trim();
+  for (let r = 0; r < Math.min(rows.length, 10); r++) {
+    const h = rows[r].map(norm), find = re => h.findIndex(x => re.test(x));
+    const name = find(IMP_COLS.name), first = find(IMP_COLS.first), last = find(IMP_COLS.last), middle = find(IMP_COLS.middle);
+    if (name < 0 && first < 0) continue;
+    const q = a.questions && a.questions.length ? a.questions.map(x => h.findIndex(v => v === norm(x.label))) : null;
+    const mark = find(/^(mark|marks|score|scores|alama|total|jumla|maksi|matokeo)$/) >= 0 ? find(/^(mark|marks|score|scores|alama|total|jumla|maksi|matokeo)$/) : h.findIndex(v => v === norm(a.title));
+    return { head: r, name, first, middle, last, adm: find(IMP_COLS.adm), mark, q };
+  }
+  return null;
+}
+async function marksFile(inp) {
+  const a = byId(DB.assessments, UI.aid), f = inp.files[0]; inp.value = ''; if (!a || !f) return;
+  let rows;
+  try {
+    if (/\.xls$/i.test(f.name)) throw new Error('Old Excel files (.xls) cannot be read. Save the file as Excel Workbook (.xlsx) or CSV.');
+    const buf = await f.arrayBuffer(), b = new Uint8Array(buf);
+    rows = (b[0] === 0x50 && b[1] === 0x4b ? await readXlsx(buf) : readCsv(new TextDecoder().decode(buf))).filter(x => x.some(c => c));
+  } catch (e) { return toast(e.message || String(e)); }
+  const C = markCols(rows, a), q = a.questions && a.questions.length;
+  if (!C) return toast('No "Name" heading found. Download the template, fill in the marks and upload it.');
+  if (!q && C.mark < 0) return toast('No marks column found. Name it "Mark" (or Alama).');
+  if (q && C.q.some(i => i < 0)) return toast('Question columns not found. Use the headings ' + a.questions.map(x => x.label).join(', ') + ' (the template has them).');
+  const pool = DB.students.filter(s => a.classIds.includes(s.classId)), plan = [], unmatched = [], bad = [], seen = new Set();
+  const read = (v, max) => { v = String(v == null ? '' : v).trim(); if (v === '') return { skip: 1 }; if (/^ns$/i.test(v)) return { v: 'NS' }; if (/^(abs|ab|-)$/i.test(v)) return { v: 'ABS' };
+    const n = +v.replace(',', '.'); return isNaN(n) || n < 0 || n > max ? { bad: v } : { v: n }; };
+  rows.slice(C.head + 1).forEach((r, i) => {
+    const name = C.name >= 0 ? r[C.name] : [r[C.first], C.middle >= 0 ? r[C.middle] : '', C.last >= 0 ? r[C.last] : ''].filter(Boolean).join(' ');
+    if (!String(name || '').trim()) return;
+    const s = matchStudent(name, C.adm >= 0 ? r[C.adm] : '', pool);
+    if (!s) { unmatched.push(name); return; }
+    if (seen.has(s.id)) return; seen.add(s.id);
+    if (q) {
+      const vals = a.questions.map((x, j) => read(r[C.q[j]], x.max));
+      const b = vals.find(x => x.bad != null); if (b) { bad.push(`${s.name}: ${b.bad}`); return; }
+      if (vals.every(x => x.skip)) return;
+      plan.push({ s, q: vals.map(x => x.skip ? '' : x.v) });
+    } else {
+      const x = read(r[C.mark], a.max); if (x.skip) return; if (x.bad != null) { bad.push(`${s.name}: ${x.bad}`); return; }
+      plan.push({ s, v: x.v });
+    }
+  });
+  const replace = plan.filter(p => a.marks[p.s.id] != null).length, list = (t, l) => l.length ? `<p><b>${l.length}</b> ${t}</p><ul>${l.slice(0, 15).map(x => `<li>${esc(x)}</li>`).join('')}${l.length > 15 ? '<li>…</li>' : ''}</ul>` : '';
+  modal('Upload marks', `<p>${esc(f.name)}: <b>${plan.length}</b> student(s) matched${replace ? `, ${replace} of them already have marks (they will be replaced)` : ''}.</p>
+    ${list('name(s) not found in ' + a.classIds.map(i => esc((byId(DB.classes, i) || {}).name || '')).join(', ') + ' (not imported)', unmatched)}${list('mark(s) out of range (not imported)', bad)}`,
+    () => {
+      plan.forEach(p => {
+        if (q) { if (p.q.some(x => x === 'NS')) { a.marks[p.s.id] = 'NS'; if (a.qm) delete a.qm[p.s.id]; return; }
+          const arr = p.q.map(x => x === 'ABS' ? '' : x); a.qm = a.qm || {};
+          if (arr.every(x => x === '')) { delete a.qm[p.s.id]; delete a.marks[p.s.id]; } else { a.qm[p.s.id] = arr; a.marks[p.s.id] = arr.reduce((t, x) => t + (+x || 0), 0); } }
+        else if (p.v === 'ABS') delete a.marks[p.s.id]; else a.marks[p.s.id] = p.v;
+      });
+      save(); render(); toast(plan.length + ' mark(s) uploaded');
+    }, 'Upload');
+}
+
+/* ---------- Pull from School Results (the system owner's own account only) ----------
+   School Results publishes each exam's final marks (its own rules, incl. CA) for its owner; this brings one
+   exam's subject into an STS assessment for one class, matching students by name. Pulling again updates it. */
+async function pullFromResults() {
+  let row;
+  try { row = (await api('/rest/v1/srs_data?select=sts:data->stsMarks&user_id=eq.' + SESS.user.id))[0]; }
+  catch (e) { return toast(e.offline ? 'No internet connection' : 'Could not read School Results: ' + e.message); }
+  const exams = (row && row.sts || []).slice().sort((x, y) => (y.created || 0) - (x.created || 0));
+  if (!exams.length) return toast('Open School Results once (signed in as you), then try again.');
+  UI.pr = { exams, ok: false };
+  const subjKey = nmKey(DB.settings.subjectEn), cat = DB.settings.categories.find(c => /exam|mtihani|terminal|annual/i.test(c.name)) || DB.settings.categories[0];
+  const subjOpts = ex => ex.subjects.map(sb => `<option value="${esc(sb.id)}" ${nmKey(sb.name) === subjKey || nmKey(sb.name).startsWith(subjKey) ? 'selected' : ''}>${esc(sb.name)}</option>`).join('');
+  UI.pr.subjOpts = subjOpts;
+  modal('Pull from School Results', `<label>Exam<select id="f_pe" onchange="prSubjects();prReset()">${exams.map((e, i) => `<option value="${i}">${esc(e.title)} — ${esc(e.className)} ${esc(e.term ? 'Term ' + e.term : '')} ${esc(e.year)}</option>`).join('')}</select></label>
+    <div class="grid2"><label>Subject<select id="f_ps" onchange="prReset()">${subjOpts(exams[0])}</select></label><label>STS class<select id="f_pc" onchange="prReset()">${classOpts(UI.af || (DB.classes[0] || {}).id)}</select></label></div>
+    <label>Category<select id="f_pk">${DB.settings.categories.map(c => `<option value="${c.id}" ${c.id === cat.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+    <div id="f_pp" class="mu">Press Preview to see which students match.</div>`, () => prGo(), 'Preview');
+}
+function prSubjects() { const ex = UI.pr.exams[+val('f_pe')]; $('#f_ps').innerHTML = UI.pr.subjOpts(ex); }
+function prReset() { UI.pr.ok = false; $('#mok').textContent = 'Preview'; $('#f_pp').innerHTML = 'Press Preview to see which students match.'; }
+function prGo() {
+  const ex = UI.pr.exams[+val('f_pe')], sid = val('f_ps'), cid = val('f_pc'), sb = ex.subjects.find(x => x.id === sid), c = byId(DB.classes, cid);
+  if (!sb || !c) { toast('Choose the subject and class'); return false; }
+  const pool = studentsOf(cid), marks = {}, used = new Set();
+  let other = 0;
+  ex.students.forEach(st => { if (st.m[sid] == null) return; const s = matchStudent(st.name, '', pool); if (!s) { other++; return; } if (used.has(s.id)) return; used.add(s.id); marks[s.id] = st.m[sid]; });
+  const missing = pool.filter(s => !used.has(s.id)).map(s => s.name), title = `${ex.title} — ${sb.name}`;
+  const old = DB.assessments.find(x => x.source && x.source.app === 'results' && x.source.examId === ex.id && x.source.subjId === sid && x.classIds.includes(cid));
+  if (!UI.pr.ok) {
+    UI.pr.ok = true; $('#mok').textContent = old ? 'Update assessment' : 'Create assessment';
+    $('#f_pp').innerHTML = `<p><b>${Object.keys(marks).length}</b> of ${pool.length} students in ${esc(c.name)} matched${old ? ' (the assessment exists and will be updated)' : ''}.
+      ${other ? `${other} student(s) in the exam are not in this class (other streams) and are left out.` : ''}</p>
+      ${missing.length ? `<p>No ${esc(sb.name)} mark found for:</p><ul>${missing.slice(0, 15).map(n => `<li>${esc(n)}</li>`).join('')}${missing.length > 15 ? '<li>…</li>' : ''}</ul>` : ''}`;
+    return false;
+  }
+  const a = old || { id: uid(), title, catId: val('f_pk'), classIds: [cid], date: today(), topicIds: [], max: 100, questions: [], marks: {}, qm: {}, source: { app: 'results', examId: ex.id, subjId: sid } };
+  Object.keys(marks).forEach(k => { a.marks[k] = marks[k]; });
+  if (!old) DB.assessments.push(a);
+  save(); render(); toast(`${Object.keys(marks).length} mark(s) ${old ? 'updated' : 'pulled'}: ${title}`);
+}
+
 /* ---------- fast marks entry ---------- */
 VIEWS.marks = function () {
   const a = byId(DB.assessments, UI.aid); if (!a) return go('assess');
@@ -984,6 +1106,7 @@ VIEWS.marks = function () {
   const sts = studentsOf(UI.mc);
   $('#main').innerHTML = `<div class="row"><button class="btn sm" onclick="go('assess')">‹ Back</button><button class="btn sm sec" onclick="go('results',{rt:'ass',raid:'${a.id}'})">📊 Results</button></div>
   <h2>${esc(a.title)} <span class="mu">out of ${a.max}</span></h2>
+  <div class="row wrap"><label class="btn sm sec" style="margin:0;cursor:pointer">⬆ Upload marks (Excel/CSV)<input type="file" accept=".xlsx,.csv,text/csv" style="display:none" onchange="marksFile(this)"></label><button class="btn sm" onclick="marksTemplate()">⬇ Template</button></div>
   ${cls.length > 1 ? `<div class="tabs">${cls.map(c => `<button class="${c.id === UI.mc ? 'on' : ''}" onclick="UI.mc='${c.id}';render()">${esc(c.name)}</button>`).join('')}</div>` : ''}
   <p class="mu">Type the mark and press Next/Enter. Leave blank = <b>ABS</b> (absent, not counted). Tap <b>NS</b> = not submitted (counts as 0). Saved automatically.</p>
   ${sts.map((s, i) => `<div class="li mrow" id="mr_${s.id}" data-i="${i}">${markRow(a, s, i)}</div>`).join('') || '<p class="mu">No students in this class.</p>'}`;

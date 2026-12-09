@@ -72,6 +72,49 @@
   ok(DB.settings.termStart === '2027-01-11', "term start set to the Planner's term opening");
   await pullFromPlanner(); ok(/<b>0<\/b> new topic/.test(document.querySelector('#mb').innerHTML) && /<b>0<\/b> lesson plan/.test(document.querySelector('#mb').innerHTML), 'pulling again adds nothing twice');
   document.querySelector('#mok').onclick(); ok(DB.lessons.length === 1 && DB.topics.length === 2, 'still one lesson and two topics');
+  // 7. Upload marks from a file (every teacher): names matched to the class, preview, then saved
+  DB.students = [{ id: 's1', name: 'Asha Juma', classId: 'c3a', gender: 'F' }, { id: 's2', name: 'Baraka Ali Hassan', classId: 'c3a', gender: 'M' },
+                 { id: 's3', name: 'Chausiku Musa', adm: 'K123', classId: 'c3a', gender: 'F' }, { id: 's4', name: 'Daudi Omari', classId: 'c3a', gender: 'M' }];
+  DB.assessments = [{ id: 'a1', title: 'Quiz 1', catId: DB.settings.categories[0].id, classIds: ['c3a'], date: '2027-01-20', topicIds: [], max: 50, questions: [], marks: { s4: 12 }, qm: {} }];
+  UI.aid = 'a1'; UI.mc = 'c3a';
+  const csv = 'Jina,Namba ya usajili,Alama\nASHA JUMA,,40\nHassan Baraka Ali,,35\nC. Musa,K123,45\nZawadi Nobody,,20\nDaudi Omari,,70\n';
+  const fakeFile = text => ({ files: [{ name: 'quiz1.csv', arrayBuffer: async () => new TextEncoder().encode(text).buffer }], value: 'x' });
+  await marksFile(fakeFile(csv)); const up = document.querySelector('#mb').innerHTML;
+  ok(/<b>3<\/b> student\(s\) matched/.test(up) && up.includes('Zawadi Nobody') && up.includes('Daudi Omari: 70'), 'upload preview: 3 matched (name, words reordered, adm no), 1 not found, 1 out of range');
+  ok(Object.keys(DB.assessments[0].marks).join() === 's4', 'nothing saved before Upload is pressed');
+  document.querySelector('#mok').onclick();
+  const mk = DB.assessments[0].marks;
+  ok(mk.s1 === 40 && mk.s2 === 35 && mk.s3 === 45 && mk.s4 === 12, 'marks saved; the out-of-range mark left the old one alone');
+  await marksFile(fakeFile('Student name;Mark\nAsha Juma;NS\n')); document.querySelector('#mok').onclick();
+  ok(DB.assessments[0].marks.s1 === 'NS', 'NS from the file marks "not submitted" (semicolon file)');
+  // question-by-question assessment
+  DB.assessments.push({ id: 'a2', title: 'Test 1', catId: DB.settings.categories[0].id, classIds: ['c3a'], date: '2027-01-21', topicIds: [], max: 30, questions: [{ label: 'Q1', max: 10 }, { label: 'Q2', max: 20 }], marks: {}, qm: {} }); UI.aid = 'a2';
+  await marksFile(fakeFile('Name,Q1 (/10),Q2 (/20)\nAsha Juma,7,15\nDaudi Omari,4,\n')); document.querySelector('#mok').onclick();
+  const a2 = byId(DB.assessments, 'a2');
+  ok(a2.marks.s1 === 22 && a2.qm.s1.join() === '7,15' && a2.marks.s4 === 4, 'question marks uploaded and totalled');
+  // template
+  let dl = null; const origDl = download; download = (n, t) => { dl = { n, t }; }; UI.aid = 'a1'; marksTemplate(); download = origDl;
+  ok(dl && /Quiz 1 - Form 3A marks\.csv/.test(dl.n) && dl.t.includes('Name,Adm No,Mark (/50)') && dl.t.includes('Chausiku Musa,K123,'), 'template lists the class with a marks column');
+
+  // 8. Pull from School Results (owner only): one exam's subject into an assessment for one class
+  const STSM = [{ id: 'e1', title: 'FORM THREE TERMINAL', className: 'FORM THREE', term: 'I', year: '2027', created: 2,
+    subjects: [{ id: 'BIO', name: 'BIOLOGY' }, { id: 'CHE', name: 'CHEMISTRY' }],
+    students: [{ name: 'ASHA JUMA', m: { BIO: 77, CHE: 60 } }, { name: 'BARAKA ALI HASSAN', m: { BIO: 55 } }, { name: 'OTHER STREAM KID', m: { BIO: 30 } }] }];
+  S.handle = (m, url, h, b) => url.includes('/rest/v1/srs_data') ? { status: 200, body: JSON.stringify([{ sts: STSM }]) } : origHandle(m, url, h, b);
+  UI.view = 'assess'; UI.af = 'c3a'; const n0 = DB.assessments.length;
+  await pullFromResults();
+  ok(document.querySelector('#mb').innerHTML.includes('FORM THREE TERMINAL'), 'Pull from Results: exam listed');
+  const setv = (id, v) => { document.querySelector('#' + id).value = v; };
+  setv('f_pe', '0'); setv('f_ps', 'BIO'); setv('f_pc', 'c3a'); setv('f_pk', DB.settings.categories[0].id);
+  document.querySelector('#mok').onclick(); const pp = document.querySelector('#f_pp').innerHTML;
+  ok(/<b>2<\/b> of 4 students/.test(pp) && pp.includes('1 student(s) in the exam are not in this class') && pp.includes('Chausiku Musa'), 'preview: 2 of 4 matched, 1 from another stream, missing names listed');
+  ok(DB.assessments.length === n0, 'nothing created before the second OK');
+  document.querySelector('#mok').onclick();
+  const pa = DB.assessments[DB.assessments.length - 1];
+  ok(DB.assessments.length === n0 + 1 && pa.title === 'FORM THREE TERMINAL — BIOLOGY' && pa.max === 100 && pa.marks.s1 === 77 && pa.marks.s2 === 55 && pa.source.examId === 'e1', 'assessment created with the final marks');
+  STSM[0].students[0].m.BIO = 80; await pullFromResults(); setv('f_pe', '0'); setv('f_ps', 'BIO'); setv('f_pc', 'c3a');
+  document.querySelector('#mok').onclick(); document.querySelector('#mok').onclick();
+  ok(DB.assessments.length === n0 + 1 && pa.marks.s1 === 80, 'pulling again updates the same assessment');
   S.handle = origHandle;
   // 5. sign out signs out of every app on the Hub and returns to the Hub
   localStorage.setItem('srs-session-v1', '{"x":1}'); META.dirty = false; saveMeta();
