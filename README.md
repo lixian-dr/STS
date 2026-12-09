@@ -99,6 +99,12 @@ sts_snapshots(id, user_id -> auth.users, data jsonb, note text, created_at)
   -- RLS: own rows only; trigger keeps the newest 30 per account
 ```
 
+## Innovista Shule (one sign-in for all school apps)
+
+STS also opens at **https://innovista-shule.vercel.app/sts/**, where it shares one sign-in with the other Innovista Prime school apps. There it reads the Hub's session (`sb-fdfezzqqzdqoxbkweffo-auth-token`), writes every token refresh back to it (refresh tokens work only once), and signing out signs out of every app on the Hub. On STS's own address nothing changes.
+
+Tests: `node tests/hub-run.mjs` (10 checks, STS served at `/sts/`).
+
 ## Tests
 
 `node tests/run.mjs` runs 131 checks against the real `index.html`, using a stand-in for Supabase with the same rules as the real database:
