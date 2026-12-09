@@ -1804,6 +1804,7 @@ function cloudDirty() {
 }
 /* Replace the in-memory data with the online copy (without marking it as a new change) */
 function applyCloud(data, rev) {
+  if (data) delete data.hub;                     // the Hub's summary is not part of STS's own data
   DB = migrate(data); CLOUD.applying = true; try { save(); } finally { CLOUD.applying = false; }
   META.rev = rev; META.dirty = false; saveMeta(); render();
 }
@@ -1845,8 +1846,22 @@ async function syncNow() {
   if (again || (META.dirty && CLOUD.status === 'saving')) { clearTimeout(CLOUD.timer); CLOUD.timer = setTimeout(syncNow, 1500); }
 }
 /* Upload the current data. base = the online rev we are replacing (null = create the row). Returns false if someone else saved first. */
+/* Innovista Shule home screen: a small summary sent with every online save, worked out with STS's own rules,
+   so the Hub's "Today" panel never disagrees with STS. It is not kept in the app's data (removed again on download). */
+function hubSummary() {
+  try {
+    const allT = DB.students.map(s => ({ tm: termMark(s.id), at: attSummary(s.id) }));
+    return { at: Date.now(), teacher: DB.settings.teacher, school: DB.settings.school, subject: DB.settings.subjectEn, term: DB.settings.term, year: DB.settings.year,
+      classes: DB.classes.map(c => { const v = coverageOf(c.id); return { id: c.id, name: c.name, form: c.form, days: c.days || [], students: studentsOf(c.id).length, avg: classAvg(c.id), covPct: v.pct, behind: v.behind, due: v.due, dueDone: v.dueDone }; }),
+      students: DB.students.length, weekAtt: weekAttRate(),
+      lowAtt: allT.filter(x => x.at.pct != null && x.at.pct < 75).length,
+      fail: allT.filter(x => x.tm.mark != null && x.tm.mark < 30).length,
+      weak: allT.filter(x => x.tm.mark != null && x.tm.mark >= 30 && x.tm.mark < 45).length };
+  } catch (e) { return null; }
+}
 async function upload(base) {
   const seq = META.seq, body = { data: JSON.parse(JSON.stringify(DB)), device: deviceName() };
+  body.data.hub = hubSummary();
   let res;
   if (base == null) {
     try { res = await api('/rest/v1/sts_data?select=rev', { method: 'POST', headers: { Prefer: 'return=representation' }, body }); }

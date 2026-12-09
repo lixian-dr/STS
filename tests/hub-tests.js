@@ -32,6 +32,13 @@
   localStorage.removeItem(HK); localStorage.removeItem(SESSKEY); await open(); ok(authShown(), 'no session anywhere: sign-in screen');
   document.querySelector('#a_em').value = usr.email; document.querySelector('#a_pw').value = usr.password; await authGo('in'); await until(() => !CLOUD.syncing);
   ok(!authShown() && hub() && hub().access_token === SESS.access_token, 'STS sign-in shared with the Hub');
+  // 4b. every online save carries the Hub's home-screen summary, worked out with STS's own rules; it is not kept in STS's data
+  loadDemo(); await (async () => { clearTimeout(CLOUD.timer); await until(() => !CLOUD.syncing); await syncNow(); await until(() => !CLOUD.syncing); })();
+  const hs = [...S.data.values()][0].data.hub;
+  ok(hs && hs.classes.length === DB.classes.length && hs.students === DB.students.length, 'summary lists every class and the student count');
+  ok(hs.classes.every(c => Array.isArray(c.days)) && ['lowAtt', 'fail', 'weak'].every(k => Number.isInteger(hs[k])), 'summary has teaching days and alert counts');
+  ok(hs.lowAtt === DB.students.filter(s => { const a = attSummary(s.id); return a.pct != null && a.pct < 75; }).length, 'low-attendance count matches STS');
+  applyCloud(JSON.parse(JSON.stringify([...S.data.values()][0].data)), META.rev); ok(DB.hub === undefined, 'summary not kept in STS data after download');
   // 5. sign out signs out of every app on the Hub and returns to the Hub
   localStorage.setItem('srs-session-v1', '{"x":1}'); META.dirty = false; saveMeta();
   globalThis.confirm = () => true; location.href = '/sts/'; await signOut();
