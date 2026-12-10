@@ -37,6 +37,7 @@ p{margin:6px 0}.mu{color:var(--mu);font-size:14px}.hid{display:none!important}.c
 #nav .ver a{color:var(--p);font-weight:700;text-decoration:none}
 #scrim{display:none}
 #main{margin-left:228px;padding:20px 24px 40px}
+@media(min-width:900px){.menu{display:inline-grid}#nav{transition:transform .2s}body.nav-hide #nav{transform:translateX(-102%)}body.nav-hide #main{margin-left:auto;margin-right:auto;max-width:1300px}}
 @media(max-width:899px){
  .menu{display:inline-grid}
  #nav{width:270px;transform:translateX(-102%);transition:transform .2s;box-shadow:none}
@@ -163,7 +164,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 </head>
 <body>
 <div id="app">
- <header id="top"><button class="menu" onclick="navToggle()" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><img class="hlogo" src="icon-192.png" alt=""><div class="ttl"><b>Subject Teacher<span class="tlx"> System</span></b><span class="by">by Innovista Prime</span></div><span class="hb"><button id="inst" class="hid hbtn" onclick="installApp()" style="background:#e8a13a;color:#2b1d00">⬇ Install</button><button id="cloudBtn" class="hid hbtn cloud" onclick="cloudTap()"><span class="dot"></span><span id="cloudTxt">Account</span></button><button id="lockBtn" class="hid hbtn" onclick="lockNow()" title="Lock now" aria-label="Lock now">🔒</button></span></header>
+ <header id="top"><button class="menu" onclick="navToggle()" aria-label="Menu — show or hide" title="Show / hide the menu (Onyesha / ficha menyu)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><img class="hlogo" src="icon-192.png" alt=""><div class="ttl"><b>Subject Teacher<span class="tlx"> System</span></b><span class="by">by Innovista Prime</span></div><span class="hb"><button id="inst" class="hid hbtn" onclick="installApp()" style="background:#e8a13a;color:#2b1d00">⬇ Install</button><button id="cloudBtn" class="hid hbtn cloud" onclick="cloudTap()"><span class="dot"></span><span id="cloudTxt">Account</span></button><button id="lockBtn" class="hid hbtn" onclick="lockNow()" title="Lock now" aria-label="Lock now">🔒</button></span></header>
  <nav id="nav"></nav><div id="scrim" onclick="navToggle(false)"></div>
  <main id="main"></main>
 </div>
@@ -466,7 +467,12 @@ function save() {
   }
   cloudDirty();                              // upload to the online account (SECTION N)
 }
-function navToggle(on) { document.body.classList.toggle('nav-open', on); }
+/* the menu button opens the menu on a phone; on a wide screen it hides or shows the left panel for more room (remembered) */
+function navToggle(on) {
+  if (on === undefined && matchMedia('(min-width:900px)').matches) { const h = document.body.classList.toggle('nav-hide'); try { localStorage.setItem('sts-navhide', h ? '1' : '0'); } catch (e) {} return; }
+  document.body.classList.toggle('nav-open', on);
+}
+try { if (localStorage.getItem('sts-navhide') === '1') document.body.classList.add('nav-hide'); } catch (e) {}
 function go(view, params) { navToggle(false); Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
 function render() {
   const v = UI.view, cur = NAVOF[v] || v, s = DB.settings;
@@ -1344,8 +1350,8 @@ function planPreview(x, lessons) {
   const topics = [], adds = [], ups = [], idTopic = {};
   Object.keys(FORM_N).forEach(f => (ex[f] || []).filter(t => t.term === term).forEach(t => {
     const form = FORM_N[f], old = DB.topics.find(o => o.form == form && o.title.trim().toLowerCase() === t.topic.trim().toLowerCase());
-    const it = { form, title: t.topic, subs: t.subs, week: t.week, old }; topics.push(it); t.ids.forEach(id => { idTopic[id] = it; });
-    if (!old) adds.push(it); else if (old.week !== t.week || t.subs.some(s => !(old.subs || []).includes(s))) ups.push(it);
+    const it = { form, title: t.topic, subs: t.subs, acts: t.acts || [], week: t.week, old }; topics.push(it); t.ids.forEach(id => { idTopic[id] = it; });
+    if (!old) adds.push(it); else if (old.week !== t.week || t.subs.some(s => !(old.subs || []).includes(s)) || (t.acts || []).some(a => !(old.acts || []).includes(a))) ups.push(it);
   }));
   const have = new Set(DB.lessons.map(l => l.planId).filter(Boolean)), less = [], noClass = [];
   (lessons || []).filter(l => l && l.subject === subj && l.date && !have.has(l.id)).forEach(l => {
@@ -1376,8 +1382,8 @@ async function pullFromPlanner() {
 function applyPlan(P, setTs) {
   let order = DB.topics.reduce((m, t) => Math.max(m, t.order || 0), 0);
   P.topics.forEach(it => {
-    if (it.old) { it.old.week = it.week; it.subs.forEach(s => { if (!(it.old.subs || (it.old.subs = [])).includes(s)) it.old.subs.push(s); }); it.id = it.old.id; }
-    else { it.id = uid(); DB.topics.push({ id: it.id, form: it.form, title: it.title, subs: it.subs.slice(), week: it.week, order: ++order }); }
+    if (it.old) { it.old.week = it.week; it.subs.forEach(s => { if (!(it.old.subs || (it.old.subs = [])).includes(s)) it.old.subs.push(s); }); it.acts.forEach(a => { if (!(it.old.acts || (it.old.acts = [])).includes(a)) it.old.acts.push(a); }); it.id = it.old.id; }
+    else { it.id = uid(); DB.topics.push({ id: it.id, form: it.form, title: it.title, subs: it.subs.slice(), acts: it.acts.slice(), week: it.week, order: ++order }); }
   });
   P.less.forEach(x => DB.lessons.push({ id: uid(), date: x.l.date, classId: x.cls.id, period: 1, topicId: x.topic ? x.topic.id : '', sub: x.l.act || '', taught: '', homework: '',
     notes: 'From the Teaching Planner', planId: x.l.id }));
@@ -1389,16 +1395,17 @@ function topSyl() {
   UI.tf = UI.tf || (DB.classes[0] ? DB.classes[0].form : 1); const l = formTopics(UI.tf);
   return `<div class="tabs">${[1, 2, 3, 4].map(f => `<button class="${UI.tf == f ? 'on' : ''}" onclick="UI.tf=${f};render()">Form ${f} (${formTopics(f).length})</button>`).join('')}</div>
   <div class="row"><button class="btn pri" onclick="topicForm()">+ Topic</button>${UI.isOwner ? '<button class="btn acc" onclick="pullFromPlanner()">Vuta kutoka Mpango (Pull from Planner)</button>' : ''}</div>` +
-    (l.map((t, i) => `<div class="li"><div class="grow"><b>${i + 1}. ${esc(t.title)}</b> <small>${t.week ? '• planned week ' + t.week : ''}</small>${(t.subs || []).length ? '<br><small>' + t.subs.map(esc).join(' • ') + '</small>' : ''}</div>
+    (l.map((t, i) => `<div class="li"><div class="grow"><b>${i + 1}. ${esc(t.title)}</b> <small>${t.week ? '• planned week ' + t.week : ''}</small>${(t.subs || []).length ? '<br><small>' + t.subs.map(esc).join(' • ') + '</small>' : ''}${(t.acts || []).length ? '<br><small class="mu">' + t.acts.length + ' learning activit' + (t.acts.length === 1 ? 'y' : 'ies') + '</small>' : ''}</div>
      <button class="btn sm" onclick="topicMove('${t.id}',-1)">↑</button><button class="btn sm" onclick="topicMove('${t.id}',1)">↓</button><button class="btn sm sec" onclick="topicForm('${t.id}')">Edit</button><button class="btn sm dan" onclick="topicDel('${t.id}')">✕</button></div>`).join('') || '<p class="mu">No topics for this form yet.</p>');
 }
 function topicForm(id) {
   const t = id ? byId(DB.topics, id) : { title: '', form: UI.tf || 1, week: '', subs: [] };
   modal(id ? 'Edit topic' : 'Add topic', `<label>Topic<input id="f_t" value="${esc(t.title)}"></label>
    <div class="grid2"><label>Form<select id="f_f">${[1, 2, 3, 4].map(f => `<option ${t.form == f ? 'selected' : ''}>${f}</option>`).join('')}</select></label><label>Planned week of the term<input id="f_w" type="number" min="1" max="30" value="${t.week || ''}"></label></div>
-   <label>Sub-topics (one per line)<textarea id="f_s">${esc((t.subs || []).join('\n'))}</textarea></label>`, () => {
+   <label>Sub-topics (one per line)<textarea id="f_s">${esc((t.subs || []).join('\n'))}</textarea></label>
+   <label>Learning activities — shughuli za ujifunzaji (one per line)<textarea id="f_ac" placeholder="e.g. Observing the structure of a flower">${esc((t.acts || []).join('\n'))}</textarea></label>`, () => {
     if (!val('f_t')) { toast('Enter the topic'); return false; }
-    Object.assign(t, { title: val('f_t'), form: +val('f_f'), week: +val('f_w') || '', subs: val('f_s').split(/\r?\n/).map(x => x.trim()).filter(Boolean) });
+    Object.assign(t, { title: val('f_t'), form: +val('f_f'), week: +val('f_w') || '', subs: val('f_s').split(/\r?\n/).map(x => x.trim()).filter(Boolean), acts: val('f_ac').split(/\r?\n/).map(x => x.trim()).filter(Boolean) });
     if (!id) { t.id = uid(); t.order = Math.max(0, ...DB.topics.map(x => x.order || 0)) + 1; DB.topics.push(t); }
     save(); render();
   });
@@ -1437,10 +1444,21 @@ function lessonForm(id, preset) {
   modal(id ? 'Edit lesson' : 'Log a lesson', `<div class="grid3"><label>Date<input type="date" id="f_d" value="${x.date}"></label><label>Class<select id="f_c">${classOpts(x.classId)}</select></label><label>Period<input type="number" id="f_p" min="1" max="12" value="${x.period}"></label></div>
    <label>Topic<select id="f_tp">${topicOpts(x.topicId)}</select></label>
    <label>Sub-topic<input id="f_s" list="subl" value="${esc(x.sub)}"><datalist id="subl">${subs.map(s => `<option value="${esc(s)}">`).join('')}</datalist></label>
-   <label>What was taught<textarea id="f_t">${esc(x.taught)}</textarea></label><label>Homework given<input id="f_h" value="${esc(x.homework)}"></label><label>Notes<input id="f_n" value="${esc(x.notes)}"></label>`, () => {
+   <label>Learning activity — shughuli ya ujifunzaji (choose to add it below)<select id="f_la"></select></label>
+   <label>What was taught — chagua shughuli juu au andika (choose above or type)<textarea id="f_t">${esc(x.taught)}</textarea></label><label>Homework given<input id="f_h" value="${esc(x.homework)}"></label><label>Notes<input id="f_n" value="${esc(x.notes)}"></label>`, () => {
     Object.assign(x, { date: val('f_d') || today(), classId: val('f_c'), period: +val('f_p') || 1, topicId: val('f_tp'), sub: val('f_s'), taught: val('f_t'), homework: val('f_h'), notes: val('f_n') });
     if (!id) { x.id = uid(); DB.lessons.push(x); } save(); render(); toast('Lesson saved');
   });
+  const tp = $('#f_tp'), la = $('#f_la'), ta = $('#f_t');
+  const fillActs = () => {
+    const t = byId(DB.topics, tp.value), acts = (t && t.acts) || [];
+    const past = [...new Set(DB.lessons.filter(l => l.topicId === tp.value && l.taught && l.id !== x.id).map(l => l.taught.trim()))].filter(a => !acts.includes(a)).slice(-15);
+    la.innerHTML = `<option value="">${acts.length || past.length ? '— choose a learning activity —' : t ? '— none for this topic yet: add them under Scheme of work → Edit, or type below —' : '— choose a topic first —'}</option>` +
+      (acts.length ? `<optgroup label="From the scheme of work">${acts.map(a => `<option>${esc(a)}</option>`).join('')}</optgroup>` : '') +
+      (past.length ? `<optgroup label="Taught before">${past.map(a => `<option>${esc(a)}</option>`).join('')}</optgroup>` : '');
+  };
+  la.onchange = () => { const v = la.value; if (!v) return; const cur = ta.value.trim(); if (!cur.split(/\r?\n/).includes(v)) ta.value = cur ? cur + '\n' + v : v; la.value = ''; ta.focus(); };
+  tp.onchange = fillActs; fillActs();
 }
 function lessonDel(id) { if (!confirm('Delete this lesson entry?')) return; DB.lessons = DB.lessons.filter(x => x.id !== id); save(); render(); }
 

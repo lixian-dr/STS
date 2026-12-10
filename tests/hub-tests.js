@@ -177,6 +177,18 @@
   ok(h.includes('No internet') && h.includes('savebar warn'), 'offline: tells the teacher it will be saved online later');
   setStatus('ok'); ok(document.querySelector('#attSave').innerHTML.includes('Saved online'), 'back online: saved online');
   setAtt('p1', 'L'); ok(ses.marks.p1 === 'L' && ses.at, 'Late recorded with the time');
+  // 11. lesson log: choose a learning activity from the topic (or what was taught before), or type
+  DB.topics = [{ id: 'tN', form: 2, title: 'Nutrition in animals', subs: ['Food'], acts: ['Defining nutrition', 'Testing for starch'], week: 2, order: 1 }];
+  DB.lessons = [{ id: 'lo', date: '2027-01-05', classId: 'k1', period: 1, topicId: 'tN', sub: '', taught: 'Food tests demonstration', homework: '', notes: '' }];
+  lessonForm(null, { topicId: 'tN' }); document.querySelector('#f_tp').value = 'tN'; document.querySelector('#f_tp').onchange();
+  const laEl = document.querySelector('#f_la');
+  ok(laEl.innerHTML.includes('Testing for starch') && laEl.innerHTML.includes('From the scheme of work') && laEl.innerHTML.includes('Food tests demonstration'), 'activities from the topic and from earlier lessons are offered');
+  document.querySelector('#f_t').value = 'Intro discussion'; laEl.value = 'Testing for starch'; laEl.onchange();
+  ok(document.querySelector('#f_t').value === 'Intro discussion\nTesting for starch', 'choosing an activity adds it to what was taught, and typing still works');
+  closeModal();
+  // the Planner's activities reach the STS topic
+  const P2 = { topics: [{ form: 2, title: 'Nutrition in animals', subs: [], acts: ['Observing teeth'], week: 2, old: DB.topics[0] }], less: [], adds: [], ups: [] };
+  applyPlan(P2); ok(DB.topics[0].acts.join('|') === 'Defining nutrition|Testing for starch|Observing teeth', 'activities pulled from the Planner are added to the topic');
   S.handle = origHandle;
   // 5. sign out signs out of every app on the Hub and returns to the Hub
   localStorage.setItem('srs-session-v1', '{"x":1}'); META.dirty = false; saveMeta();
