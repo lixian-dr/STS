@@ -278,7 +278,9 @@ function waLink(p, msg) { return 'https://wa.me/' + normPhone(p) + '?text=' + en
 function smsLink(p, msg) { return 'sms:+' + normPhone(p) + '?body=' + encodeURIComponent(msg); }
 
 /* ---------- classes / students ---------- */
-function studentsOf(cid) { return DB.students.filter(s => s.classId === cid).sort(byName); }
+/* every class of this teacher is filled from the school list: hide manual uploads (the admin still has them) */
+function listOnly() { return !!(PROF.info && !PROF.info.admin && DB.classes.length && DB.classes.every(c => c.regStream || c.regForm)); }
+function studentsOf(cid) { return DB.students.filter(s => s.classId === cid && !s.left).sort(byName); }
 function classLabel(c) { if (!c) return ''; return T(c.name.replace(/^form\s*/i, 'Kidato cha '), c.name); }
 function catName(id, print) { const c = byId(DB.settings.categories, id); if (!c) return '-'; return print ? T(c.sw || c.name, c.name) : c.name; }
 
@@ -649,14 +651,15 @@ VIEWS.students = function () {
   <div class="tabs"><button class="${cf ? '' : 'on'}" onclick="UI.cf='';render()">All (${DB.students.length})</button>${DB.classes.map(x => `<button class="${cf === x.id ? 'on' : ''}" onclick="UI.cf='${x.id}';render()">${esc(x.name)} (${studentsOf(x.id).length})</button>`).join('')}<button onclick="classForm()">+ Class</button></div>
   ${c ? `<div class="row wrap"><span class="mu">Form ${c.form} • teaching days: ${(c.days || []).map(d => DAYS.find(x => x[0] === d)[1]).join(', ') || 'not set'}${c.regStream ? ' • 🏫 linked to the school list' : ''}</span><button class="btn sm sec" onclick="classForm('${c.id}')">Edit class</button><button class="btn sm dan" onclick="classDel('${c.id}')">Delete class</button></div>` : ''}
   <input type="search" placeholder="Search name or admission number" value="${esc(UI.q || '')}" oninput="UI.q=this.value;stuList()">
-  <div class="row wrap"><button class="btn pri" onclick="stuForm()">+ Student</button><button class="btn acc" onclick="impForm()">📂 Upload file (Excel / CSV)</button><button class="btn sec" onclick="bulkForm()">Bulk add (paste names)</button>${SESS ? `<button class="btn sec" onclick="regPullForm()">🏫 Pull from school list</button>` : ''}<button class="btn sm" onclick="exportCSV('#stuCsv','students')">CSV</button></div>
+  ${c && (c.regStream || c.regForm) ? `<p class="mu">🏫 Students of this class come from the school's student list by themselves. The class teacher or the admin keeps that list.</p>` : ''}
+  <div class="row wrap"><button class="btn pri" onclick="stuForm()">+ Student</button>${listOnly() ? '' : `<button class="btn acc" onclick="impForm()">📂 Upload file (Excel / CSV)</button><button class="btn sec" onclick="bulkForm()">Bulk add (paste names)</button>`}${SESS && (!PROF.info || PROF.info.admin) ? `<button class="btn sec" onclick="regPullForm()">🏫 Pull from school list</button>` : ''}<button class="btn sm" onclick="exportCSV('#stuCsv','students')">CSV</button></div>
   <div id="stuList"></div>`;
   stuList();
 };
 function stuList() {
   const q = (UI.q || '').toLowerCase().trim();
   const l = DB.students.filter(s => (!UI.cf || s.classId === UI.cf) && (!q || s.name.toLowerCase().includes(q) || String(s.adm || '').toLowerCase().includes(q))).sort(byName);
-  $('#stuList').innerHTML = (l.map(s => `<div class="li tap" onclick="go('profile',{sid:'${s.id}'})"><div class="grow"><b>${esc(s.name)}</b><br><small>${esc((byId(DB.classes, s.classId) || {}).name || '?')} • ${esc(s.adm || 'no adm. no.')} • ${s.gender || '-'} • ${s.phone ? '📞 ' + esc(s.phone) : '<span class="red">no phone</span>'}</small></div><span>›</span></div>`).join('') || '<p class="mu">No students found.</p>') +
+  $('#stuList').innerHTML = (l.map(s => `<div class="li tap" onclick="go('profile',{sid:'${s.id}'})"${s.left ? ' style="opacity:.55"' : ''}><div class="grow"><b>${esc(s.name)}</b>${s.left ? ' <small class="red">• no longer in this class on the school list</small>' : s.notOnList ? ' <small class="red">• not on the school list</small>' : ''}<br><small>${esc((byId(DB.classes, s.classId) || {}).name || '?')} • ${esc(s.adm || 'no adm. no.')} • ${s.gender || '-'} • ${s.phone ? '📞 ' + esc(s.phone) : '<span class="red">no phone</span>'}</small></div><span>›</span></div>`).join('') || '<p class="mu">No students found.</p>') +
     `<div id="stuCsv" class="hid"><table><tr><th>Name</th><th>Admission No</th><th>Gender</th><th>Class</th><th>Parent</th><th>Phone</th></tr>${l.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.adm)}</td><td>${s.gender}</td><td>${esc((byId(DB.classes, s.classId) || {}).name)}</td><td>${esc(s.parent)}</td><td>${esc(s.phone)}</td></tr>`).join('')}</table></div>`;
 }
 function classForm(id) {
@@ -1022,6 +1025,90 @@ function matchStudent(name, adm, pool) {
 }
 
 
+
+/* ---------- the teacher's Innovista Shule profile fills STS (asked once in the Hub's Karibu) ----------
+   Name, phone, school and subject go into Settings; each stream the teacher teaches becomes a class, and its
+   students come from the school's student list by themselves. Attendance and marks always stay with the student. */
+const SUBJ_SW = { 'CIVICS': 'Uraia', 'HISTORY': 'Historia', 'GEOGRAPHY': 'Jiografia', 'KISWAHILI': 'Kiswahili', 'ENGLISH LANGUAGE': 'Kiingereza', 'PHYSICS': 'Fizikia', 'CHEMISTRY': 'Kemia',
+  'BIOLOGY': 'Biolojia', 'BASIC MATHEMATICS': 'Hisabati', 'LITERATURE IN ENGLISH': 'Fasihi ya Kiingereza', 'BOOK-KEEPING': 'Uwekaji Hesabu', 'COMMERCE': 'Biashara', 'AGRICULTURE': 'Kilimo',
+  'INFORMATION AND COMPUTER STUDIES': 'TEHAMA', 'BIBLE KNOWLEDGE': 'Elimu ya Biblia', 'ISLAMIC KNOWLEDGE': 'Elimu ya Dini ya Kiislamu', 'FRENCH': 'Kifaransa', 'PHYSICAL EDUCATION': 'Elimu ya Michezo' };
+const PROF = { busy: false, at: 0, info: null };
+async function profileSync(force) {
+  if (!SESS || PROF.busy || navigator.onLine === false) return;
+  if (!force && Date.now() - PROF.at < 10 * 60e3) return;
+  PROF.busy = true;
+  try {
+    const me = SESS.user.id;
+    const m = await api('/rest/v1/members?select=school_id,role,results_admin,schools(name)&active=eq.true&user_id=eq.' + me);
+    if (!m || !m.length) return;
+    const sid = m[0].school_id;
+    const [pr, as, su, st] = await Promise.all([api('/rest/v1/teacher_profiles?select=full_name,phone&school_id=eq.' + sid + '&user_id=eq.' + me),
+      api('/rest/v1/teacher_assignments?select=subject_id,form,stream_id&school_id=eq.' + sid + '&user_id=eq.' + me),
+      api('/rest/v1/school_subjects?select=id,name,code&school_id=eq.' + sid), api('/rest/v1/school_streams?select=id,form,name,class_teacher&school_id=eq.' + sid)]);
+    PROF.at = Date.now();
+    PROF.info = { sid, admin: m[0].role === 'admin' || !!m[0].results_admin, school: (m[0].schools && m[0].schools.name) || '', streams: st || [] };
+    if (!pr || !pr.length) return;                       // no profile yet: the Hub asks for it
+    const P = pr[0], set = DB.settings, auto = set.auto || (set.auto = {}); let changed = false;
+    const fill = (k, v) => { if (!v) return; if (!set[k] || set[k] === auto[k]) { if (set[k] !== v) { set[k] = v; changed = true; } auto[k] = v; } };
+    fill('teacher', P.full_name); fill('phone', P.phone); fill('school', PROF.info.school.toUpperCase());
+    // the subject: the only one, or the one chosen once
+    const mySubs = [...new Set((as || []).map(a => a.subject_id))].map(id => (su || []).find(x => x.id === id)).filter(Boolean);
+    if (!mySubs.length) { if (changed) { save(); render(); } return; }
+    let sub = mySubs.find(x => x.id === set.subjectId);
+    if (!sub && mySubs.length === 1) sub = mySubs[0];
+    if (!sub) { if (changed) save(); return chooseSubject(mySubs); }
+    if (set.subjectId !== sub.id) { set.subjectId = sub.id; changed = true; }
+    fill('subjectEn', sub.name); fill('subjectSw', SUBJ_SW[sub.name.toUpperCase()] || sub.name);
+    // classes: one per stream taught in this subject (or the whole form while it has no streams)
+    const mine = (as || []).filter(a => a.subject_id === sub.id), sum = { add: 0, upd: 0, left: 0, cls: 0 };
+    for (const a of mine) {
+      const z = a.stream_id ? (st || []).find(x => x.id === a.stream_id) : null;
+      if (a.stream_id && !z) continue;
+      let c = z ? DB.classes.find(k => k.regStream === z.id) : DB.classes.find(k => k.regForm === a.form && !k.regStream);
+      if (!c && z) c = DB.classes.find(k => !k.regStream && !k.regForm && k.form == z.form && nmKey(k.name).replace(/\s/g, '').endsWith(nmKey(z.name).replace(/\s/g, '')));
+      if (!c && !z) c = DB.classes.find(k => !k.regStream && !k.regForm && k.form == a.form && /^\s*form\s*\d\s*$/i.test(k.name));
+      if (!c) { c = { id: uid(), name: z ? 'Form ' + z.form + z.name : 'Form ' + a.form, form: z ? z.form : a.form, days: [] }; DB.classes.push(c); sum.cls++; }
+      if (z) { c.regStream = z.id; delete c.regForm; } else c.regForm = a.form;
+      c.auto = true;
+      const q = z ? 'stream_id=eq.' + z.id : 'form=eq.' + a.form + '&stream_id=is.null';
+      const rows = await api('/rest/v1/school_students?select=id,name,sex,adm_no,parent_phone,dob,status&school_id=eq.' + sid + '&' + q + '&order=name') || [];
+      regMerge(c, rows, sum);
+    }
+    // a class that was made for a stream this teacher no longer teaches is kept (its marks stay) but no longer filled
+    DB.classes.forEach(c => { if (c.auto && !mine.some(a => (a.stream_id && a.stream_id === c.regStream) || (!a.stream_id && a.form === c.regForm))) delete c.auto; });
+    if (changed || sum.add || sum.upd || sum.left || sum.cls) {
+      save(); render();
+      const bits = [sum.cls && sum.cls + ' class(es) set up', sum.add && sum.add + ' student(s) added', sum.upd && sum.upd + ' updated', sum.left && sum.left + ' no longer in the class'].filter(Boolean);
+      if (bits.length) toast('From the school list: ' + bits.join(', '));
+    }
+  } catch (e) { if (!e.offline && !e.login) console.warn('profile sync', e.message); }
+  finally { PROF.busy = false; }
+}
+/* one class against the school list for its stream: link by regId, admission no. or name; add the rest; mark who left */
+function regMerge(c, rows, sum) {
+  const active = rows.filter(r => r.status === 'active'), ids = new Set(active.map(r => r.id));
+  const pool = () => DB.students.filter(x => x.classId === c.id && !x.regId);
+  active.forEach(r => {
+    let s = DB.students.find(x => x.regId === r.id) || matchStudent(r.name, r.adm_no, pool());
+    const want = { name: r.name, adm: r.adm_no || '', gender: regSex(r.sex), phone: r.parent_phone || '' };
+    if (!s) { DB.students.push({ id: uid(), ...want, classId: c.id, parent: '', dob: r.dob || undefined, regId: r.id, notes: [] }); sum.add++; return; }
+    const before = JSON.stringify([s.name, s.adm, s.gender, s.phone, s.classId, s.left, s.regId]);
+    s.regId = r.id; s.classId = c.id; delete s.left; delete s.notOnList;
+    s.name = want.name; if (want.adm) s.adm = want.adm; if (want.gender) s.gender = want.gender; if (want.phone) s.phone = want.phone; if (r.dob) s.dob = r.dob;
+    if (JSON.stringify([s.name, s.adm, s.gender, s.phone, s.classId, s.left, s.regId]) !== before) sum.upd++;
+  });
+  DB.students.filter(x => x.classId === c.id).forEach(x => {
+    if (x.regId && !ids.has(x.regId) && !x.left) { x.left = true; sum.left++; }       // moved stream, transferred, left or completed: kept with marks, hidden from registers
+    if (!x.regId) x.notOnList = true;
+  });
+}
+function chooseSubject(subs) {
+  if (UI.subAsked) return; UI.subAsked = true;
+  modal('Which subject is this STS for?', `<p class="mu">Your profile has ${subs.length} subjects. STS keeps one subject's classes, marks and reports; choose the one for this STS. You can change it later in Settings.</p>
+   ${subs.map((x, i) => `<label class="chk" style="display:flex"><input type="radio" name="f_sub" value="${x.id}"${i ? '' : ' checked'}> ${esc(x.name)}</label>`).join('')}`, () => {
+    const v = document.querySelector('input[name=f_sub]:checked'); DB.settings.subjectId = v ? v.value : subs[0].id; save(); profileSync(true);
+  }, 'Use this subject');
+}
 /* ---------- the school's student list (Innovista Shule) ----------
    Any teacher of the school can pull a stream into an STS class. Changes go back to the school list only for that
    stream's class teacher and the school admin (the database decides); for others the change stays in STS. */
@@ -1682,6 +1769,7 @@ VIEWS.settings = function () {
   $('#main').innerHTML = `<h2>Settings</h2>${accountCard()}${securityCard()}
   <div class="card"><h3>Teacher &amp; school</h3><div class="grid2">${f('teacher', 'Teacher name')}${f('phone', 'Teacher phone', 'tel')}${f('school', 'School name')}${f('motto', 'School motto')}${f('address', 'Address')}${f('pobox', 'P.O. Box')}${f('hod', 'Head of department')}
    <label>School logo (shown on printouts)<input type="file" accept="image/*" onchange="logoUp(this)"></label></div>${s.logo ? `<div class="row"><img src="${s.logo}" style="height:56px"><button class="btn sm dan" onclick="setS('logo','')">Remove logo</button></div>` : ''}</div>
+  ${DB.settings.auto && DB.settings.auto.teacher ? `<div class="card" style="background:var(--pl)"><b>🏫 From your Innovista Shule profile</b><p class="mu" style="margin:4px 0 0">Your name, phone, school and subject are filled from the profile you completed in Innovista Shule (Wasifu wangu). Change them there and STS follows.</p></div>` : ''}
   <div class="card"><h3>Subject &amp; term</h3><div class="grid2">${f('subjectEn', 'Subject name (English)')}${f('subjectSw', 'Subject name (Kiswahili)')}
    <label>Term<select onchange="setS('term',this.value)"><option value="I" ${s.term === 'I' ? 'selected' : ''}>Muhula I</option><option value="II" ${s.term === 'II' ? 'selected' : ''}>Muhula II</option></select></label>${f('year', 'Year', 'number')}${f('termStart', 'Term start date (week 1)', 'date')}
    <label>Language of printouts and parent messages<select onchange="setS('lang',this.value)"><option value="sw" ${s.lang === 'sw' ? 'selected' : ''}>Kiswahili</option><option value="en" ${s.lang === 'en' ? 'selected' : ''}>English</option></select></label></div></div>
@@ -2025,6 +2113,9 @@ function securityCard() {
 function startApp() {
   setTimeout(checkPlannerOwner, 1500);
   setTimeout(regFlush, 3000);
+  setTimeout(() => profileSync(true), 2500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') profileSync(false); });
+  addEventListener('online', () => setTimeout(() => profileSync(true), 2000));
   ['pointerdown', 'keydown', 'touchstart'].forEach(e => addEventListener(e, () => { SEC.last = Date.now(); }, { passive: true }));
   setInterval(idleCheck, 15e3);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') idleCheck(); else pump(); });

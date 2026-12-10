@@ -189,6 +189,53 @@
   // the Planner's activities reach the STS topic
   const P2 = { topics: [{ form: 2, title: 'Nutrition in animals', subs: [], acts: ['Observing teeth'], week: 2, old: DB.topics[0] }], less: [], adds: [], ups: [] };
   applyPlan(P2); ok(DB.topics[0].acts.join('|') === 'Defining nutrition|Testing for starch|Observing teeth', 'activities pulled from the Planner are added to the topic');
+  // 12. the teacher's Hub profile fills STS: settings, a class per stream, students from the school list
+  {
+    const RS = { f2a: [{ id: 'r1', name: 'Asha Juma Musa', sex: 'F', adm_no: 'K1', parent_phone: '0713000000', dob: '2012-01-01', status: 'active' },
+                       { id: 'r2', name: 'Baraka Ali', sex: 'M', adm_no: '', parent_phone: '', dob: null, status: 'active' }],
+                 f2b: [{ id: 'r3', name: 'Neema Paulo', sex: 'F', adm_no: '', parent_phone: '', dob: null, status: 'active' }], form3: [] };
+    let subs = [{ subject_id: 'sBIO', form: 2, stream_id: 'f2a' }, { subject_id: 'sBIO', form: 2, stream_id: 'f2b' }, { subject_id: 'sBIO', form: 3, stream_id: null }];
+    const calls = [];
+    S.handle = (m, url, h, b) => {
+      const J = o => ({ status: 200, body: JSON.stringify(o) });
+      if (url.includes('/rest/v1/members')) return J([{ school_id: 'sch', role: 'staff', results_admin: false, schools: { name: 'Kinzudi Secondary School' } }]);
+      if (url.includes('/rest/v1/teacher_profiles')) return J([{ full_name: 'Asha Juma Mwinyi', phone: '0712345678' }]);
+      if (url.includes('/rest/v1/teacher_assignments')) return J(subs);
+      if (url.includes('/rest/v1/school_subjects')) return J([{ id: 'sBIO', name: 'Biology', code: 'BIO' }, { id: 'sCHE', name: 'Chemistry', code: 'CHEM' }]);
+      if (url.includes('/rest/v1/school_streams')) return J([{ id: 'f2a', form: 2, name: 'A' }, { id: 'f2b', form: 2, name: 'B' }]);
+      if (url.includes('/rest/v1/school_students')) { calls.push(url); return J(url.includes('f2a') ? RS.f2a : url.includes('f2b') ? RS.f2b : RS.form3); }
+      return origHandle(m, url, h, b);
+    };
+    DB.settings.teacher = ''; DB.settings.phone = ''; DB.settings.school = ''; DB.settings.subjectEn = 'Biology'; DB.settings.auto = {};
+    DB.classes = [{ id: 'old2a', name: 'Form 2A', form: 2, days: [2] }];
+    DB.students = [{ id: 'p1', name: 'ASHA JUMA', adm: 'K1', gender: 'F', classId: 'old2a', parent: 'Bi Juma', phone: '', notes: [] },
+                   { id: 'p9', name: 'Mtoto Wa Zamani', adm: '', gender: 'M', classId: 'old2a', parent: '', phone: '', notes: [] }];
+    DB.attendance = [{ date: '2027-01-11', classId: 'old2a', period: 1, marks: { p1: 'P', p9: 'A' } }];
+    let tmsg = ''; const ot = toast; toast = t => { tmsg = t; };
+    PROF.at = 0; await profileSync(true); toast = ot;
+    const st = DB.settings, c2a = DB.classes.find(c => c.regStream === 'f2a'), c2b = DB.classes.find(c => c.regStream === 'f2b'), c3 = DB.classes.find(c => c.regForm === 3);
+    ok(st.teacher === 'Asha Juma Mwinyi' && st.phone === '0712345678' && st.school === 'KINZUDI SECONDARY SCHOOL' && st.subjectId === 'sBIO' && st.subjectSw === 'Biolojia', 'settings filled from the profile');
+    ok(c2a && c2a.id === 'old2a' && c2b && c2b.name === 'Form 2B' && c3 && c3.name === 'Form 3', 'existing Form 2A linked; 2B and Form 3 (no streams yet) created');
+    const asha = byId(DB.students, 'p1');
+    ok(asha.regId === 'r1' && asha.name === 'Asha Juma Musa' && asha.parent === 'Bi Juma' && asha.phone === '0713000000', 'Asha linked by admission number; parent name kept');
+    ok(studentsOf('old2a').map(x => x.name).join('|') === 'Asha Juma Musa|Baraka Ali|Mtoto Wa Zamani' && byId(DB.students, 'p9').notOnList, 'Baraka added; a student only in STS stays, flagged');
+    ok(studentsOf(c2b.id).length === 1 && DB.attendance[0].marks.p1 === 'P', '2B filled; attendance untouched');
+    ok(/2 class\(es\) set up/.test(tmsg) && /2 student\(s\) added/.test(tmsg), 'teacher told what came from the school list (%s)'.replace('%s', tmsg));
+    // a student leaves the stream on the school list; Asha's phone changes there
+    RS.f2a = [{ ...RS.f2a[0], parent_phone: '0714999999' }, { ...RS.f2a[1], status: 'transferred' }];
+    PROF.at = 0; toast = () => {}; await profileSync(true); toast = ot;
+    const bar = DB.students.find(x => x.name === 'Baraka Ali');
+    ok(bar.left && !studentsOf('old2a').includes(bar) && asha.phone === '0714999999', 'transferred student kept but out of the register; changes come through');
+    // the teacher's second subject: STS asks which subject it is for
+    subs = subs.concat([{ subject_id: 'sCHE', form: 2, stream_id: 'f2a' }]); DB.settings.subjectId = 'zzz'; UI.subAsked = false;
+    PROF.at = 0; await profileSync(true);
+    ok(/Which subject/.test(document.querySelector('#mt').textContent), 'two subjects: STS asks which one this STS is for');
+    closeModal(); DB.settings.subjectId = 'sBIO';
+    // manual uploads hidden for a teacher whose classes all come from the list
+    DB.classes = DB.classes.filter(c => c.regStream || c.regForm); UI.view = 'students'; render();
+    const hm = document.querySelector('#main').innerHTML;
+    ok(!hm.includes('Upload file') && !hm.includes('Pull from school list'), 'ordinary teacher: no manual upload or pull buttons');
+  }
   S.handle = origHandle;
   // 5. sign out signs out of every app on the Hub and returns to the Hub
   localStorage.setItem('srs-session-v1', '{"x":1}'); META.dirty = false; saveMeta();
