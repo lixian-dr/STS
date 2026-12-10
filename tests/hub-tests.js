@@ -166,6 +166,17 @@
   fill('p1', { f_ph: '0714999999' }); document.querySelector('#mok').onclick();
   await until(() => byId(DB.students, 'p1').regDirty); S.handle = oh; regCalls.length = 0; regFlush(); await until(() => regCalls.length);
   ok(regCalls[0][2].parent_phone === '0714999999', 'offline edit sent when back online');
+  // 10. attendance: labelled choices, saved or not, and a Save button
+  UI.view = 'att'; UI.at = 'take'; UI.acid = 'k1'; UI.adate = '2027-02-01'; UI.aper = 3; DB.attendance = [];
+  render(); let h = document.querySelector('#main').innerHTML;
+  ok(h.includes('Not saved yet') && h.includes('Save attendance') && h.includes('<span>Present</span>') && h.includes('<span>Excused</span>'), 'register shows Present/Absent/Late/Excused and "Not saved yet"');
+  attSaveNow(); const ses = DB.attendance.find(x => x.classId === 'k1' && x.date === '2027-02-01' && x.period === 3);
+  h = document.querySelector('#attSave').innerHTML;
+  ok(ses && Object.values(ses.marks).every(m => m === 'P') && h.includes('Saved on this device'), 'Save creates the register (everyone Present) and says it is saved');
+  setStatus('offline'); h = document.querySelector('#attSave').innerHTML;
+  ok(h.includes('No internet') && h.includes('savebar warn'), 'offline: tells the teacher it will be saved online later');
+  setStatus('ok'); ok(document.querySelector('#attSave').innerHTML.includes('Saved online'), 'back online: saved online');
+  setAtt('p1', 'L'); ok(ses.marks.p1 === 'L' && ses.at, 'Late recorded with the time');
   S.handle = origHandle;
   // 5. sign out signs out of every app on the Hub and returns to the Hub
   localStorage.setItem('srs-session-v1', '{"x":1}'); META.dirty = false; saveMeta();

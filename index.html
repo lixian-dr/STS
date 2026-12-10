@@ -77,6 +77,10 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 .alert.bad{background:var(--redl);color:var(--red)}
 .bar{height:12px;background:#e3e9e6;border-radius:6px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:var(--ok)}.bar.behind i{background:var(--red)}
 .ab{display:flex;gap:5px}.ab button{width:46px;height:46px;border-radius:10px;border:1px solid #c5d1cc;background:#fff;font-weight:700;font-size:16px;cursor:pointer;color:var(--mu)}
+.ab.lab button{width:auto;min-width:46px;padding:0 10px;display:flex;align-items:center;gap:5px;font-size:14px}.ab.lab button b{font-size:16px}
+@media(max-width:560px){.ab.lab{width:100%}.ab.lab button{flex:1;justify-content:center;padding:0 4px;font-size:12px;flex-direction:column;gap:0;line-height:1.1}}
+.savebar{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.savebar.warn{background:#fff4e0;border:1px solid #e8b35a;color:#6b4300}.savebar.ok{background:#e6f5ec;border:1px solid #8fcaa6;color:#14532d}.savebar .grow{flex:1;min-width:180px}
 .ab .onP{background:#1e8e5a;color:#fff;border-color:#1e8e5a}.ab .onA{background:#c0392b;color:#fff;border-color:#c0392b}.ab .onL{background:#d08a1c;color:#fff;border-color:#d08a1c}.ab .onE{background:#5b6f8a;color:#fff;border-color:#5b6f8a}
 .mrow .mk{width:92px;text-align:center;font-weight:700;margin:0}.mrow .mk.q{width:62px;padding:9px 4px}
 .mp{min-width:74px;font-weight:700;font-size:14px}.qs{display:flex;gap:5px;overflow-x:auto;width:100%}
@@ -905,20 +909,39 @@ function attTake() {
    <label>Date<input type="date" value="${UI.adate}" onchange="UI.adate=this.value||today();render()"></label>
    <label>Period<select onchange="UI.aper=+this.value;render()">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(p => `<option ${p == UI.aper ? 'selected' : ''}>${p}</option>`).join('')}</select></label></div>
    <div class="row wrap"><button class="btn pri" onclick="attAll()">✓ Mark all present</button><button class="btn sec" onclick="lessonForm(null,{classId:UI.acid,date:UI.adate,period:UI.aper})">+ Log this lesson</button>${s ? `<button class="btn sm dan" onclick="attDel()">Delete this register</button>` : ''}</div>
-   <p class="mu">${s ? 'Saved ✓ — tap to change. ' : 'Not saved yet: everyone is Present by default. Tap a status or “Mark all present” to save. '}P = Present, A = Absent, L = Late, E = Excused</p><p id="attCount" class="mu">${attCountText(s)}</p></div>` +
+   <p class="mu">Call each name and choose Present, Absent, Late or Excused. Every tap is saved on this device straight away.</p><p id="attCount" class="mu">${attCountText(s)}</p></div>
+   <div id="attSave">${attSaveHtml(s)}</div>` +
     (sts.map(st => `<div class="li" id="ar_${st.id}">${attRow(st, s)}</div>`).join('') || '<p class="mu">No students in this class.</p>');
 }
 function attCountText(s) { if (!s) return ''; const c = { P: 0, A: 0, L: 0, E: 0 }; Object.values(s.marks).forEach(m => c[m]++); return `<b>Present ${c.P} • Absent ${c.A} • Late ${c.L} • Excused ${c.E}</b>`; }
 function attRow(st, s) {
   const v = s ? (s.marks[st.id] || 'P') : 'P';
-  return `<div class="grow"><b>${esc(st.name)}</b></div><div class="ab">${['P', 'A', 'L', 'E'].map(k => `<button class="${v === k ? 'on' + k : ''}" onclick="setAtt('${st.id}','${k}')">${k}</button>`).join('')}</div>${v === 'A' && s ? `<button class="btn sm sec" onclick="msgAbsent('${st.id}','${s.date}')">✉ Message parent</button>` : ''}`;
+  return `<div class="grow"><b>${esc(st.name)}</b></div><div class="ab lab" role="group" aria-label="${esc(st.name)}">${ATTK.map(([k, l]) => `<button class="${v === k ? 'on' + k : ''}" aria-pressed="${v === k}" onclick="setAtt('${st.id}','${k}')"><b>${k}</b><span>${l}</span></button>`).join('')}</div>${v === 'A' && s ? `<button class="btn sm sec" onclick="msgAbsent('${st.id}','${s.date}')">✉ Message parent</button>` : ''}`;
 }
+const keepScroll = fn => { const y = typeof scrollY === 'number' ? scrollY : 0; fn(); if (typeof scrollTo === 'function') scrollTo(0, y); };
+const ATTK = [['P', 'Present'], ['A', 'Absent'], ['L', 'Late'], ['E', 'Excused']];
 function setAtt(sid, k) {
-  const fresh = !attSession(false), s = attSession(true); s.marks[sid] = k; save();
-  if (fresh) return render();
-  $('#ar_' + sid).innerHTML = attRow(byId(DB.students, sid), s); $('#attCount').innerHTML = attCountText(s);
+  const fresh = !attSession(false), s = attSession(true); s.marks[sid] = k; s.at = Date.now(); save();
+  if (fresh) { keepScroll(render); return; }
+  $('#ar_' + sid).innerHTML = attRow(byId(DB.students, sid), s); $('#attCount').innerHTML = attCountText(s); attSaveRefresh();
 }
-function attAll() { const s = attSession(true); studentsOf(UI.acid).forEach(st => s.marks[st.id] = 'P'); save(); render(); toast('All marked present'); }
+function attAll() { const s = attSession(true); studentsOf(UI.acid).forEach(st => s.marks[st.id] = 'P'); s.at = Date.now(); save(); render(); toast('All marked present'); }
+/* whether this register is saved: on the device (every tap), and online (the cloud status) */
+function attSaveHtml(s) {
+  if (!s) return `<div class="savebar warn"><span class="grow">⚠ <b>Not saved yet.</b> Everyone shows Present until you save or tap a status.</span><button class="btn pri" onclick="attSaveNow()">💾 Save attendance</button></div>`;
+  const t = s.at ? new Date(s.at) : null, hm = t ? String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') : '';
+  const on = !SESS ? 'Online backup is off (Settings → Online account).' : { ok: 'Saved online ✓', idle: 'Saved online ✓', saving: 'Saving online…', offline: 'No internet: it will be saved online automatically when you reconnect.',
+    error: 'Online save failed; the app keeps trying.', login: 'Sign in again to save online.' }[CLOUD.status] || '';
+  const warn = SESS && ['offline', 'error', 'login'].includes(CLOUD.status);
+  return `<div class="savebar ${warn ? 'warn' : 'ok'}"><span class="grow">✓ <b>Saved on this device</b>${hm ? ' at ' + hm : ''}. ${esc(on)}</span><button class="btn ${warn ? 'pri' : 'sec'} sm" onclick="attSaveNow()">💾 Save now</button></div>`;
+}
+function attSaveRefresh() { const b = $('#attSave'); if (b && UI.view === 'att' && UI.at === 'take') b.innerHTML = attSaveHtml(attSession(false)); }
+function attSaveNow() {
+  const fresh = !attSession(false), s = attSession(true); s.at = Date.now(); save();
+  if (SESS && CLOUD.status === 'login') reLogin(); else if (SESS) syncNow();
+  if (fresh) { keepScroll(render); } else attSaveRefresh();
+  toast(SESS ? 'Attendance saved' : 'Attendance saved on this device');
+}
 function attDel() { if (!confirm('Delete the attendance for this class, date and period?')) return; const s = attSession(false); DB.attendance = DB.attendance.filter(x => x !== s); save(); render(); }
 function attRep() {
   UI.rcid = validClass(UI.rcid); UI.rfrom = UI.rfrom || DB.settings.termStart || addDays(today(), -30); UI.rto = UI.rto || today();
@@ -2051,6 +2074,8 @@ function hubAdopt() {
     r.style.left = (12 + a.offsetWidth + 8) + 'px';
     r.onclick = function () { location.reload(); };
     document.body.appendChild(r);
+    /* neither button belongs on paper: hidden when printing or saving as PDF */
+    var ps = document.createElement('style'); ps.textContent = '@media print{#shule-home,#shule-refresh{display:none!important}}'; (document.head || document.body).appendChild(ps);
   };
   if (document.body) add(); else addEventListener('DOMContentLoaded', add);
 })();
@@ -2094,6 +2119,7 @@ function setStatus(s, msg) {
   CLOUD.status = s; CLOUD.msg = msg || ''; const b = $('#cloudBtn'); if (!b) return;
   b.className = 'hbtn cloud ' + STATUS[s][0]; b.classList.toggle('hid', !SESS);
   $('#cloudTxt').textContent = STATUS[s][1]; b.title = statusText();
+  if (typeof attSaveRefresh === 'function') attSaveRefresh();
 }
 function statusText() {
   return { ok: 'All changes are saved online' + (META.lastSync ? ' (' + fmtTime(META.lastSync) + ')' : ''), saving: 'Saving your changes online…', offline: 'No internet — changes are kept on this device and will be saved online automatically',
