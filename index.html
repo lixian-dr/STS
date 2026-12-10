@@ -637,9 +637,9 @@ VIEWS.students = function () {
   const cf = UI.cf && byId(DB.classes, UI.cf) ? UI.cf : ''; UI.cf = cf; const c = byId(DB.classes, cf);
   $('#main').innerHTML = `<h2>Classes &amp; Students</h2>
   <div class="tabs"><button class="${cf ? '' : 'on'}" onclick="UI.cf='';render()">All (${DB.students.length})</button>${DB.classes.map(x => `<button class="${cf === x.id ? 'on' : ''}" onclick="UI.cf='${x.id}';render()">${esc(x.name)} (${studentsOf(x.id).length})</button>`).join('')}<button onclick="classForm()">+ Class</button></div>
-  ${c ? `<div class="row wrap"><span class="mu">Form ${c.form} • teaching days: ${(c.days || []).map(d => DAYS.find(x => x[0] === d)[1]).join(', ') || 'not set'}</span><button class="btn sm sec" onclick="classForm('${c.id}')">Edit class</button><button class="btn sm dan" onclick="classDel('${c.id}')">Delete class</button></div>` : ''}
+  ${c ? `<div class="row wrap"><span class="mu">Form ${c.form} • teaching days: ${(c.days || []).map(d => DAYS.find(x => x[0] === d)[1]).join(', ') || 'not set'}${c.regStream ? ' • 🏫 linked to the school list' : ''}</span><button class="btn sm sec" onclick="classForm('${c.id}')">Edit class</button><button class="btn sm dan" onclick="classDel('${c.id}')">Delete class</button></div>` : ''}
   <input type="search" placeholder="Search name or admission number" value="${esc(UI.q || '')}" oninput="UI.q=this.value;stuList()">
-  <div class="row wrap"><button class="btn pri" onclick="stuForm()">+ Student</button><button class="btn acc" onclick="impForm()">📂 Upload file (Excel / CSV)</button><button class="btn sec" onclick="bulkForm()">Bulk add (paste names)</button><button class="btn sm" onclick="exportCSV('#stuCsv','students')">CSV</button></div>
+  <div class="row wrap"><button class="btn pri" onclick="stuForm()">+ Student</button><button class="btn acc" onclick="impForm()">📂 Upload file (Excel / CSV)</button><button class="btn sec" onclick="bulkForm()">Bulk add (paste names)</button>${SESS ? `<button class="btn sec" onclick="regPullForm()">🏫 Pull from school list</button>` : ''}<button class="btn sm" onclick="exportCSV('#stuCsv','students')">CSV</button></div>
   <div id="stuList"></div>`;
   stuList();
 };
@@ -679,7 +679,7 @@ function stuForm(id) {
     const ph = val('f_ph'); if (ph && !normPhone(ph) && !confirm('This phone number does not look like a Tanzanian mobile number (07XXXXXXXX). Save anyway?')) return false;
     Object.assign(s, { name, adm: val('f_a'), gender: val('f_g'), classId: val('f_c'), parent: val('f_p'), phone: ph });
     if (!id) { s.id = uid(); s.notes = []; DB.students.push(s); }
-    save(); render();
+    save(); render(); regSync(s);
   });
 }
 function bulkForm() {
@@ -992,6 +992,107 @@ function matchStudent(name, adm, pool) {
   return one(pool.filter(s => { const u = nmKey(s.name).split(' '); return u[0] === t[0] && u[u.length - 1] === t[t.length - 1]; }));
 }
 
+
+/* ---------- the school's student list (Innovista Shule) ----------
+   Any teacher of the school can pull a stream into an STS class. Changes go back to the school list only for that
+   stream's class teacher and the school admin (the database decides); for others the change stays in STS. */
+const REG = { info: null, prev: null, warned: false };
+async function regInfo(force) {
+  if (!SESS) return null;
+  if (REG.info && !force) return REG.info;
+  const m = await api('/rest/v1/members?select=school_id,role&active=eq.true&user_id=eq.' + SESS.user.id);
+  if (!m || !m.length) return (REG.info = { none: true });
+  const sid = m[0].school_id, st = await api('/rest/v1/school_streams?select=id,form,name,class_teacher&school_id=eq.' + sid + '&order=form,name') || [];
+  return (REG.info = { sid, admin: m[0].role === 'admin', streams: st, mine: st.filter(x => x.class_teacher === SESS.user.id).map(x => x.id) });
+}
+const regCan = id => !!(REG.info && !REG.info.none && id && (REG.info.admin || REG.info.mine.includes(id)));
+const regName = x => 'Form ' + x.form + x.name;
+const regSex = g => (g === 'M' || g === 'F') ? g : '';
+async function regPullForm() {
+  if (!SESS) return toast('Sign in to your online account first (Settings)');
+  let info; try { info = await regInfo(true); } catch (e) { return toast(e.offline ? 'No internet connection' : 'Could not read the school list: ' + e.message); }
+  if (info.none) return toast('You are not an approved member of a school yet. Join your school in Innovista Shule.');
+  if (!info.streams.length) return toast('Your school has no streams yet. The admin sets them up in Innovista Shule → Student list.');
+  const linked = x => x && DB.classes.find(c => c.regStream === x.id);
+  const guess = x => linked(x) || DB.classes.find(c => c.form == x.form && nmKey(c.name).replace(/\s/g, '').endsWith(nmKey(x.name).replace(/\s/g, '')));
+  REG.prev = null;
+  modal('Pull from the school list', `<p class="mu">Copies a stream's students from your school's student list (Innovista Shule) into a class here. Attendance and marks you already have stay with each student.</p>
+   <label>Stream<select id="f_rs">${info.streams.map(x => `<option value="${x.id}">${esc(regName(x))}${info.mine.includes(x.id) ? ' ★ your class' : ''}${linked(x) ? ' → ' + esc(linked(x).name) : ''}</option>`).join('')}</select></label>
+   <label>Into class<select id="f_rc"><option value="">+ New class (named after the stream)</option>${classOpts('')}</select></label>
+   <div id="f_rp"></div>`, () => { regGo(); return false; }, 'Preview');
+  const sel = $('#f_rs'), cls = $('#f_rc');
+  const reset = () => { REG.prev = null; $('#mok').textContent = 'Preview'; $('#f_rp').innerHTML = ''; };
+  sel.onchange = () => { const g = guess(info.streams.find(x => x.id === sel.value) || info.streams[0]); cls.value = g ? g.id : ''; reset(); };
+  cls.onchange = reset; sel.onchange();
+}
+async function regGo() {
+  const info = REG.info, x = info.streams.find(z => z.id === val('f_rs')) || info.streams[0], cid = val('f_rc');
+  if (!x) return;
+  if (REG.prev && REG.prev.sid === x.id && REG.prev.cid === cid) return regApply();
+  let rows; try { rows = await api('/rest/v1/school_students?select=id,name,sex,adm_no,parent_phone,dob&stream_id=eq.' + x.id + '&status=eq.active&order=name') || []; }
+  catch (e) { return toast(e.offline ? 'No internet connection' : e.message); }
+  const pool = cid ? studentsOf(cid) : [], used = new Set(), add = [], upd = [];
+  rows.forEach(r => {
+    let s = DB.students.find(z => z.regId === r.id) || matchStudent(r.name, r.adm_no, pool.filter(z => !z.regId && !used.has(z.id)));
+    if (!s) { add.push(r); return; }
+    used.add(s.id);
+    const ch = [];
+    if (s.name !== r.name) ch.push('name'); if ((s.adm || '') !== (r.adm_no || '') && r.adm_no) ch.push('adm. no.');
+    if (regSex(r.sex) && s.gender !== r.sex) ch.push('gender'); if (r.parent_phone && s.phone !== r.parent_phone) ch.push('phone');
+    if (cid && s.classId !== cid) ch.push('class');
+    upd.push({ s, r, ch });
+  });
+  const only = pool.filter(z => !used.has(z.id) && !z.regId), can = regCan(x.id);
+  REG.prev = { sid: x.id, cid, add, upd, only };
+  const changed = upd.filter(u => u.ch.length);
+  $('#f_rp').innerHTML = `<div class="card" style="margin-top:10px"><p><b>${rows.length}</b> student(s) in ${esc(regName(x))} on the school list:</p>
+    <p>🆕 <b>${add.length}</b> new here · 🔗 <b>${upd.length}</b> already here${changed.length ? ` (<b>${changed.length}</b> with details from the list)` : ''}</p>
+    ${changed.length ? `<details><summary>Details that will change</summary><small>${changed.slice(0, 40).map(u => esc(u.s.name) + ': ' + u.ch.join(', ')).join('<br>')}</small></details>` : ''}
+    ${only.length ? `<p class="mu">${only.length} student(s) in this class are not on the school list: ${esc(only.slice(0, 8).map(z => z.name).join(', '))}${only.length > 8 ? '…' : ''}.</p>
+      ${can ? `<label class="chk"><input type="checkbox" id="f_rsend" checked> Add them to the school list (you are ${info.admin ? 'the admin' : 'the class teacher'})</label>` : `<p class="mu">They stay in STS only; the class teacher or admin adds names to the school list.</p>`}` : ''}
+    ${can ? `<p class="mu">Your later edits to these students are also sent to the school list.</p>` : `<p class="mu">You are not this stream's class teacher, so your edits stay in STS.</p>`}</div>`;
+  $('#mok').textContent = 'Pull ' + (add.length + upd.length) + ' student(s)';
+}
+function regApply() {
+  const P = REG.prev, x = REG.info.streams.find(z => z.id === P.sid); let c = byId(DB.classes, P.cid);
+  if (!c) { c = { id: uid(), name: regName(x), form: x.form, days: [] }; DB.classes.push(c); }
+  DB.classes.forEach(k => { if (k.regStream === x.id && k.id !== c.id) delete k.regStream; });
+  c.regStream = x.id;
+  P.upd.forEach(({ s, r }) => { Object.assign(s, { name: r.name, adm: r.adm_no || s.adm || '', gender: regSex(r.sex) || s.gender, phone: r.parent_phone || s.phone || '', classId: c.id, regId: r.id }); if (r.dob) s.dob = r.dob; delete s.regDirty; });
+  P.add.forEach(r => DB.students.push({ id: uid(), name: r.name, adm: r.adm_no || '', gender: regSex(r.sex), classId: c.id, parent: '', phone: r.parent_phone || '', dob: r.dob || undefined, regId: r.id, notes: [] }));
+  const send = $('#f_rsend') && $('#f_rsend').checked ? P.only : [];
+  REG.prev = null; UI.cf = c.id; save(); closeModal(); render();
+  toast(`${P.add.length + P.upd.length} student(s) pulled into ${c.name}`);
+  send.forEach(s => regSync(s, true));
+}
+/* send one STS student's details to the school list (after an edit, or to add a name); offline: retried later */
+async function regSync(s, quiet) {
+  const c = byId(DB.classes, s.classId), stream = c && c.regStream;
+  if (!SESS || (!s.regId && !stream)) return;
+  const warn = t => { if (!quiet && !REG.warned) { REG.warned = true; toast(t); } };
+  try {
+    const info = await regInfo(); if (!info || info.none) return;
+    const body = { name: s.name, sex: regSex(s.gender), adm_no: s.adm || '', parent_phone: s.phone || '' };
+    if (stream) body.stream_id = stream;
+    if (!s.regId) {
+      if (!regCan(stream)) return warn('Saved in STS. Only the class teacher or the admin adds names to the school list.');
+      const r = await api('/rest/v1/school_students?select=id', { method: 'POST', headers: { Prefer: 'return=representation' }, body: { school_id: info.sid, form: c.form, ...body } });
+      s.regId = r[0].id;
+    } else {
+      const r = await api('/rest/v1/school_students?select=id&id=eq.' + s.regId, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body });
+      if (!r || !r.length) { delete s.regDirty; save(); return warn('Saved in STS. Only the class teacher or the admin can change the school list.'); }
+    }
+    delete s.regDirty; save();
+  } catch (e) {
+    if (e.offline) { s.regDirty = 1; save(); return; }
+    delete s.regDirty; save();
+    if (/school_students_adm|duplicate/i.test(e.message)) return toast('Saved in STS, but the school list already has admission number ' + (s.adm || '') + ' for another student.');
+    if (e.status === 401 || e.status === 403 || /row-level security/i.test(e.message)) return warn('Saved in STS. Only the class teacher or the admin can change the school list.');
+    if (!quiet) toast('Saved in STS; the school list was not updated: ' + e.message);
+  }
+}
+function regFlush() { if (SESS && navigator.onLine !== false) DB.students.filter(s => s.regDirty).forEach(s => regSync(s, true)); }
+addEventListener('online', () => setTimeout(regFlush, 1500));
 /* ---------- upload marks from Excel or CSV ---------- */
 function marksTemplate() {
   const a = byId(DB.assessments, UI.aid), c = byId(DB.classes, UI.mc); if (!a || !c) return;
@@ -1882,6 +1983,7 @@ function securityCard() {
    ===================================================================== */
 function startApp() {
   setTimeout(checkPlannerOwner, 1500);
+  setTimeout(regFlush, 3000);
   ['pointerdown', 'keydown', 'touchstart'].forEach(e => addEventListener(e, () => { SEC.last = Date.now(); }, { passive: true }));
   setInterval(idleCheck, 15e3);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') idleCheck(); else pump(); });
@@ -1942,6 +2044,13 @@ function hubAdopt() {
     a.appendChild(i); a.appendChild(t);
     a.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483000;display:flex;align-items:center;gap:6px;min-width:44px;height:44px;padding:0 14px;justify-content:center;border-radius:22px;background:#0e6b55;color:#fff;font:600 14px/1 system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:.94';
     document.body.appendChild(a);
+    /* and a refresh button beside it: the installed app has no browser Reload either */
+    var r = document.createElement('button'); r.id = 'shule-refresh'; r.type = 'button'; r.textContent = '⟳';
+    r.title = 'Onyesha upya (Refresh)'; r.setAttribute('aria-label', r.title);
+    r.style.cssText = 'position:fixed;bottom:12px;z-index:2147483000;width:44px;height:44px;border:0;border-radius:22px;background:#fff;color:#0e6b55;font:700 22px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:.94';
+    r.style.left = (12 + a.offsetWidth + 8) + 'px';
+    r.onclick = function () { location.reload(); };
+    document.body.appendChild(r);
   };
   if (document.body) add(); else addEventListener('DOMContentLoaded', add);
 })();

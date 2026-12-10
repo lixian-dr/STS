@@ -115,6 +115,57 @@
   STSM[0].students[0].m.BIO = 80; await pullFromResults(); setv('f_pe', '0'); setv('f_ps', 'BIO'); setv('f_pc', 'c3a');
   document.querySelector('#mok').onclick(); document.querySelector('#mok').onclick();
   ok(DB.assessments.length === n0 + 1 && pa.marks.s1 === 80, 'pulling again updates the same assessment');
+
+  // 9. Pull from the school list (Innovista Shule), and edits sent back only for the class teacher / admin
+  const REGS = [{ id: 'g1', name: 'Asha Juma Musa', sex: 'F', adm_no: 'K101', parent_phone: '0713000000', dob: '2013-03-14' },
+                { id: 'g2', name: 'Baraka Ali', sex: 'M', adm_no: 'K102', parent_phone: '', dob: null },
+                { id: 'g3', name: 'Neema Joseph', sex: 'F', adm_no: '', parent_phone: '0755000000', dob: null }];
+  let regRole = 'staff', regTeacher = SESS.user.id; const regCalls = [];
+  S.handle = (m, url, h, b) => {
+    if (url.includes('/rest/v1/members')) return { status: 200, body: JSON.stringify([{ school_id: 'sch', role: regRole }]) };
+    if (url.includes('/rest/v1/school_streams')) return { status: 200, body: JSON.stringify([{ id: 'st1', form: 1, name: 'A', class_teacher: regTeacher }, { id: 'st2', form: 1, name: 'B', class_teacher: null }]) };
+    if (url.includes('/rest/v1/school_students')) {
+      regCalls.push([m, url, b && JSON.parse(b)]);
+      if (m === 'GET') return { status: 200, body: JSON.stringify(url.includes('stream_id=eq.st1') ? REGS : []) };
+      const allowed = regRole === 'admin' || regTeacher === SESS.user.id;
+      if (m === 'POST') return allowed ? { status: 201, body: JSON.stringify([{ id: 'new-' + regCalls.length }]) } : { status: 403, body: JSON.stringify({ message: 'new row violates row-level security policy' }) };
+      if (m === 'PATCH') return { status: 200, body: JSON.stringify(allowed ? [{ id: 'x' }] : []) };
+    }
+    return origHandle(m, url, h, b);
+  };
+  DB.classes = [{ id: 'k1', name: 'Form 1A', form: 1, days: [1] }];
+  DB.students = [{ id: 'p1', name: 'ASHA JUMA', adm: 'K101', gender: 'F', classId: 'k1', parent: 'Bi. Juma', phone: '', notes: [] },
+                 { id: 'p2', name: 'Musa Halfani', adm: '', gender: 'M', classId: 'k1', parent: '', phone: '', notes: [] }];
+  DB.attendance = [{ date: '2027-01-11', classId: 'k1', marks: { p1: 'P' } }];
+  REG.info = null; await regPullForm();
+  ok(document.querySelector('#f_rc').value === 'k1', 'Form 1A is guessed for stream F1 A');
+  document.querySelector('#mok').onclick();
+  await until(() => document.querySelector('#f_rp').innerHTML.includes('school list'));
+  const rp = document.querySelector('#f_rp').innerHTML;
+  ok(/<b>2<\/b> new here/.test(rp) && /<b>1<\/b> already here/.test(rp) && rp.includes('Musa Halfani') && rp.includes('Add them to the school list'), 'preview: 2 new, Asha matched by adm no, Musa only in STS (%s)'.replace('%s', rp.slice(0, 80)));
+  ok(DB.students.length === 2, 'nothing changes before the second press');
+  document.querySelector('#f_rsend').checked = true; document.querySelector('#mok').onclick(); await until(() => regCalls.some(c => c[0] === 'POST'));
+  const asha = byId(DB.students, 'p1');
+  ok(DB.classes[0].regStream === 'st1' && DB.students.length === 4 && asha.regId === 'g1' && asha.name === 'Asha Juma Musa' && asha.phone === '0713000000' && asha.parent === 'Bi. Juma', 'pulled: Asha linked and updated (parent name kept), 2 added');
+  ok(DB.attendance[0].marks.p1 === 'P', 'attendance stays with the student');
+  const post = regCalls.find(c => c[0] === 'POST');
+  ok(post && post[2].name === 'Musa Halfani' && post[2].stream_id === 'st1' && post[2].form === 1 && post[2].school_id === 'sch', 'class teacher: STS-only student sent to the school list');
+  await until(() => byId(DB.students, 'p2').regId); ok(byId(DB.students, 'p2').regId, 'and linked');
+  // editing in STS: the class teacher's change goes back
+  const fill = (id, o) => { const st = byId(DB.students, id); stuForm(id); const v = { f_n: st.name, f_a: st.adm, f_g: st.gender, f_c: st.classId, f_p: st.parent, f_ph: st.phone, ...o }; Object.keys(v).forEach(k => { document.querySelector('#' + k).value = v[k]; }); };
+  regCalls.length = 0; fill('p1', { f_ph: '0714111222' }); document.querySelector('#mok').onclick();
+  await until(() => regCalls.length);
+  ok(regCalls[0][0] === 'PATCH' && regCalls[0][1].includes('id=eq.g1') && regCalls[0][2].parent_phone === '0714111222' && regCalls[0][2].stream_id === 'st1', 'class teacher edit sent back');
+  // a teacher who is not the class teacher: kept in STS only, told once
+  regTeacher = 'someone-else'; REG.info = null; regCalls.length = 0; let tmsg = ''; const ot = toast; toast = t => { tmsg = t; };
+  fill('p1', { f_n: 'Asha J. Musa' }); document.querySelector('#mok').onclick();
+  await until(() => tmsg); toast = ot;
+  ok(byId(DB.students, 'p1').name === 'Asha J. Musa' && /Saved in STS/.test(tmsg), 'not the class teacher: saved in STS only (%s)'.replace('%s', tmsg));
+  // offline: retried later
+  regTeacher = SESS.user.id; REG.info = null; const oh = S.handle; S.handle = () => { throw new Error('offline'); };
+  fill('p1', { f_ph: '0714999999' }); document.querySelector('#mok').onclick();
+  await until(() => byId(DB.students, 'p1').regDirty); S.handle = oh; regCalls.length = 0; regFlush(); await until(() => regCalls.length);
+  ok(regCalls[0][2].parent_phone === '0714999999', 'offline edit sent when back online');
   S.handle = origHandle;
   // 5. sign out signs out of every app on the Hub and returns to the Hub
   localStorage.setItem('srs-session-v1', '{"x":1}'); META.dirty = false; saveMeta();
