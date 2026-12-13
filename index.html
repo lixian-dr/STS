@@ -446,7 +446,26 @@ function migrate(d) {
   const b = blankDB();
   for (const k in b) if (d[k] == null) d[k] = b[k];
   for (const k in b.settings) if (d.settings[k] == null) d.settings[k] = b.settings[k];
+  if (d.others) for (const id in d.others) { const o = d.others[id]; delete o.others; migrate(o); }
   return d;
+}
+/* ---------- one STS, several subjects ----------
+   Each subject keeps its own classes, registers, marks, topics and reports (a "workspace"). The one in use is DB;
+   the others wait in DB.others, keyed by subject id, and travel with it (local save, cloud copy, backups). */
+const subjKey = d => d.settings.subjectId || 'main';
+function subjects() {
+  const list = [{ id: subjKey(DB), name: DB.settings.subjectEn, on: true }];
+  Object.entries(DB.others || {}).forEach(([id, o]) => list.push({ id, name: o.settings.subjectEn, on: false }));
+  return list;
+}
+function withDB(ws, fn) { const keep = DB; DB = ws; try { return fn(); } finally { DB = keep; } }
+function switchSubject(id) {
+  if (id === subjKey(DB) || !DB.others || !DB.others[id]) return;
+  const others = { ...DB.others }, next = others[id]; delete others[id];
+  const cur = DB; delete cur.others; others[subjKey(cur)] = cur;
+  next.others = others; DB = next;
+  Object.assign(UI, { cf: '', acid: '', mc: '', aid: '', af: '' });
+  save(); go('dash'); toast('Now working on ' + DB.settings.subjectEn);
 }
 /* Keep a copy of unreadable data instead of overwriting it, so nothing is ever silently lost */
 function keepCopy(raw, why) { try { localStorage.setItem(KEY + '_rescue_' + Date.now(), raw); console.error('Data kept aside:', why); } catch (e) {} }
@@ -478,7 +497,9 @@ try { if (localStorage.getItem('sts-navhide') === '1') document.body.classList.a
 function go(view, params) { navToggle(false); Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
 function render() {
   const v = UI.view, cur = NAVOF[v] || v, s = DB.settings;
-  $('#nav').innerHTML = `<div class="nsub">${esc(s.subjectEn)} • Muhula ${esc(s.term)} ${esc(s.year)}</div>` + NAV.map(n => `<button class="${cur === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span class="ic">${n[1]}</span>${n[2]}</button>`).join('')
+  const subs = subjects();
+  $('#nav').innerHTML = (subs.length > 1 ? `<div class="nsub"><select onchange="switchSubject(this.value)" aria-label="Subject" style="width:100%;font-weight:700">${subs.map(x => `<option value="${esc(x.id)}"${x.on ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select><div>Muhula ${esc(s.term)} ${esc(s.year)}</div></div>`
+    : `<div class="nsub">${esc(s.subjectEn)} • Muhula ${esc(s.term)} ${esc(s.year)}</div>`) + NAV.map(n => `<button class="${cur === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span class="ic">${n[1]}</span>${n[2]}</button>`).join('')
     + `<div class="ver">Subject Teacher System v${APP_VERSION}<br>Made by <a href="#" onclick="go('settings');setTimeout(()=>{const e=$('.ip');e&&e.scrollIntoView()},50);return false">${BRAND.name}</a></div>`;
   $('#lockBtn').classList.toggle('hid', !SEC.lock);
   try { VIEWS[v](); if (v === 'dash' && apkUpd) $('#main').insertAdjacentHTML('afterbegin', `<div class="card" style="border-left:4px solid var(--acc)"><b>A new version of the app is available (${esc(apkUpd.tag)}).</b><p class="mu">Download it and install it over this one — your data stays. Export a backup first to be safe.</p><p class="mu">If the phone says <b>App not installed</b>, uninstall the old app first, then install the new one and sign in again.</p><div class="row wrap"><button class="btn pri" onclick="openOut(apkUpd.url)">⬇ Download update</button><button class="btn" onclick="apkSkip()">Not now</button></div></div>`); } catch (e) { console.error(e); $('#main').innerHTML = `<div class="card">Sorry, this page could not be shown: ${esc(e.message)}</div>`; }
@@ -1051,16 +1072,44 @@ async function profileSync(force) {
     const P = pr[0], set = DB.settings, auto = set.auto || (set.auto = {}); let changed = false;
     const fill = (k, v) => { if (!v) return; if (!set[k] || set[k] === auto[k]) { if (set[k] !== v) { set[k] = v; changed = true; } auto[k] = v; } };
     fill('teacher', P.full_name); fill('phone', P.phone); fill('school', PROF.info.school.toUpperCase());
-    // the subject: the only one, or the one chosen once
+    // the subjects: this STS's data belongs to one of them; each other subject gets its own workspace
     const mySubs = [...new Set((as || []).map(a => a.subject_id))].map(id => (su || []).find(x => x.id === id)).filter(Boolean);
     if (!mySubs.length) { if (changed) { save(); render(); } return; }
-    let sub = mySubs.find(x => x.id === set.subjectId);
-    if (!sub && mySubs.length === 1) sub = mySubs[0];
+    let sub = mySubs.find(x => x.id === set.subjectId) || mySubs.find(x => !set.subjectId && x.name.toUpperCase() === String(set.subjectEn).toUpperCase());
+    const empty = !DB.classes.length && !DB.students.length && !DB.assessments.length;
+    if (!sub && (empty || mySubs.length === 1)) sub = mySubs[0];
     if (!sub) { if (changed) save(); return chooseSubject(mySubs); }
-    if (set.subjectId !== sub.id) { set.subjectId = sub.id; changed = true; }
+    if (set.subjectId !== sub.id) {
+      if (DB.others && DB.others[sub.id]) { save(); return switchSubject(sub.id); }
+      set.subjectId = sub.id; changed = true;
+    }
     fill('subjectEn', sub.name); fill('subjectSw', SUBJ_SW[sub.name.toUpperCase()] || sub.name);
-    // classes: one per stream taught in this subject (or the whole form while it has no streams)
-    const mine = (as || []).filter(a => a.subject_id === sub.id), sum = { add: 0, upd: 0, left: 0, cls: 0 };
+    const others = DB.others || (DB.others = {});
+    for (const x of mySubs) {
+      if (x.id === sub.id || others[x.id]) continue;
+      const w = blankDB(); ['teacher', 'phone', 'school', 'motto', 'address', 'pobox', 'logo', 'term', 'year', 'termStart', 'hod', 'lang', 'auto'].forEach(k => { if (set[k] != null) w.settings[k] = JSON.parse(JSON.stringify(set[k])); });
+      Object.assign(w.settings, { subjectId: x.id, subjectEn: x.name, subjectSw: SUBJ_SW[x.name.toUpperCase()] || x.name }); w.settings.auto = { ...(w.settings.auto || {}), subjectEn: x.name, subjectSw: w.settings.subjectSw };
+      others[x.id] = w; changed = true;
+    }
+    for (const x of mySubs) if (x.id !== sub.id && others[x.id]) {   // keep shared details the same in every subject
+      const o = others[x.id].settings; ['teacher', 'phone', 'school'].forEach(k => { if (set[k] && o[k] !== set[k] && (!o[k] || o[k] === (o.auto || {})[k])) { o[k] = set[k]; (o.auto || (o.auto = {}))[k] = set[k]; changed = true; } });
+    }
+    // classes: one per stream taught in each subject (or the whole form while it has no streams)
+    const sum = { add: 0, upd: 0, left: 0, cls: 0 };
+    for (const x of mySubs) {
+      const ws = x.id === sub.id ? DB : DB.others[x.id], keep = DB; DB = ws;
+      try { await fillClasses(sid, (as || []).filter(a => a.subject_id === x.id), st, sum); } finally { DB = keep; }
+    }
+    if (changed || sum.add || sum.upd || sum.left || sum.cls) {
+      save(); render();
+      const bits = [sum.cls && sum.cls + ' class(es) set up', sum.add && sum.add + ' student(s) added', sum.upd && sum.upd + ' updated', sum.left && sum.left + ' no longer in the class'].filter(Boolean);
+      if (bits.length) toast('From the school list: ' + bits.join(', '));
+    }
+  } catch (e) { if (!e.offline && !e.login) console.warn('profile sync', e.message); }
+  finally { PROF.busy = false; }
+}
+/* the classes and students of one subject's workspace (DB is that workspace while this runs) */
+async function fillClasses(sid, mine, st, sum) {
     for (const a of mine) {
       const z = a.stream_id ? (st || []).find(x => x.id === a.stream_id) : null;
       if (a.stream_id && !z) continue;
@@ -1076,13 +1125,6 @@ async function profileSync(force) {
     }
     // a class that was made for a stream this teacher no longer teaches is kept (its marks stay) but no longer filled
     DB.classes.forEach(c => { if (c.auto && !mine.some(a => (a.stream_id && a.stream_id === c.regStream) || (!a.stream_id && a.form === c.regForm))) delete c.auto; });
-    if (changed || sum.add || sum.upd || sum.left || sum.cls) {
-      save(); render();
-      const bits = [sum.cls && sum.cls + ' class(es) set up', sum.add && sum.add + ' student(s) added', sum.upd && sum.upd + ' updated', sum.left && sum.left + ' no longer in the class'].filter(Boolean);
-      if (bits.length) toast('From the school list: ' + bits.join(', '));
-    }
-  } catch (e) { if (!e.offline && !e.login) console.warn('profile sync', e.message); }
-  finally { PROF.busy = false; }
 }
 /* one class against the school list for its stream: link by regId, admission no. or name; add the rest; mark who left */
 function regMerge(c, rows, sum) {
@@ -1104,7 +1146,7 @@ function regMerge(c, rows, sum) {
 }
 function chooseSubject(subs) {
   if (UI.subAsked) return; UI.subAsked = true;
-  modal('Which subject is this STS for?', `<p class="mu">Your profile has ${subs.length} subjects. STS keeps one subject's classes, marks and reports; choose the one for this STS. You can change it later in Settings.</p>
+  modal('Which subject is your STS data for?', `<p class="mu">STS already has classes and marks for “${esc(DB.settings.subjectEn)}”, and your profile has ${subs.length} subjects. Choose the subject this data belongs to; each of your other subjects gets its own space, and you switch between them at the top of the menu.</p>
    ${subs.map((x, i) => `<label class="chk" style="display:flex"><input type="radio" name="f_sub" value="${x.id}"${i ? '' : ' checked'}> ${esc(x.name)}</label>`).join('')}`, () => {
     const v = document.querySelector('input[name=f_sub]:checked'); DB.settings.subjectId = v ? v.value : subs[0].id; save(); profileSync(true);
   }, 'Use this subject');
@@ -2290,6 +2332,17 @@ async function syncNow() {
 /* Innovista Shule home screen: a small summary sent with every online save, worked out with STS's own rules,
    so the Hub's "Today" panel never disagrees with STS. It is not kept in the app's data (removed again on download). */
 function hubSummary() {
+  try {
+    const one = hubOne(); if (!one) return null;
+    Object.values(DB.others || {}).forEach(o => { const h = withDB(o, hubOne); if (!h) return;
+      h.classes.forEach(c => one.classes.push({ ...c, subject: h.subject }));
+      ['lowAtt', 'fail', 'weak'].forEach(k => { one[k] += h[k]; }); });
+    one.classes.forEach(c => { if (!c.subject) c.subject = one.subject; });
+    one.subjects = subjects().map(x => x.name);
+    return one;
+  } catch (e) { return null; }
+}
+function hubOne() {
   try {
     const allT = DB.students.map(s => ({ tm: termMark(s.id), at: attSummary(s.id) }));
     return { at: Date.now(), teacher: DB.settings.teacher, school: DB.settings.school, subject: DB.settings.subjectEn, term: DB.settings.term, year: DB.settings.year,

@@ -236,6 +236,44 @@
     const hm = document.querySelector('#main').innerHTML;
     ok(!hm.includes('Upload file') && !hm.includes('Pull from school list'), 'ordinary teacher: no manual upload or pull buttons');
   }
+  // 13. several subjects: one workspace each, switched from the menu; the profile fills them all
+  {
+    const subs = [{ subject_id: 'sBIO', form: 2, stream_id: 'f2a' }, { subject_id: 'sCHE', form: 2, stream_id: 'f2a' }, { subject_id: 'sCHE', form: 3, stream_id: null }];
+    S.handle = (m, url, h, b) => {
+      const J = o => ({ status: 200, body: JSON.stringify(o) });
+      if (url.includes('/rest/v1/members')) return J([{ school_id: 'sch', role: 'staff', results_admin: false, schools: { name: 'Kinzudi Secondary School' } }]);
+      if (url.includes('/rest/v1/teacher_profiles')) return J([{ full_name: 'Asha Juma Mwinyi', phone: '0712345678' }]);
+      if (url.includes('/rest/v1/teacher_assignments')) return J(subs);
+      if (url.includes('/rest/v1/school_subjects')) return J([{ id: 'sBIO', name: 'Biology' }, { id: 'sCHE', name: 'Chemistry' }]);
+      if (url.includes('/rest/v1/school_streams')) return J([{ id: 'f2a', form: 2, name: 'A' }]);
+      if (url.includes('/rest/v1/school_students')) return J(url.includes('f2a') ? [{ id: 'r1', name: 'Asha Juma Musa', sex: 'F', adm_no: 'K1', parent_phone: '', dob: null, status: 'active' }] : [{ id: 'r7', name: 'Form Three Kid', sex: 'M', adm_no: '', parent_phone: '', dob: null, status: 'active' }]);
+      return origHandle(m, url, h, b);
+    };
+    DB = blankDB(); DB.settings.subjectEn = 'Biology';
+    DB.classes = [{ id: 'k2a', name: 'Form 2A', form: 2, days: [1] }];
+    DB.students = [{ id: 'p1', name: 'Asha Juma Musa', adm: 'K1', gender: 'F', classId: 'k2a', parent: '', phone: '', notes: [] }];
+    DB.attendance = [{ id: 'at1', date: '2027-01-11', classId: 'k2a', period: 1, marks: { p1: 'A' } }];
+    const ot = toast; toast = () => {}; PROF.at = 0; await profileSync(true); toast = ot;
+    ok(DB.settings.subjectId === 'sBIO' && DB.attendance.length === 1 && DB.others && DB.others.sCHE, 'existing data kept as Biology; a Chemistry space created');
+    const che = DB.others.sCHE;
+    ok(che.settings.subjectEn === 'Chemistry' && che.settings.subjectSw === 'Kemia' && che.settings.teacher === 'Asha Juma Mwinyi' && che.settings.school === 'KINZUDI SECONDARY SCHOOL', 'Chemistry space gets the teacher, school and subject');
+    ok(che.classes.map(c => c.name).sort().join('|') === 'Form 2A|Form 3' && che.students.length === 2 && !che.attendance.length, 'Chemistry: its own classes (2A, Form 3) and students; no Biology registers');
+    render(); const nav = document.querySelector('#nav').innerHTML;
+    ok(nav.includes('switchSubject') && nav.includes('Chemistry') && nav.includes('Biology'), 'menu has a subject switch');
+    switchSubject('sCHE');
+    ok(DB.settings.subjectEn === 'Chemistry' && DB.others.sBIO && DB.others.sBIO.attendance.length === 1 && !DB.others.sCHE, 'switched to Chemistry; Biology waits with its register');
+    DB.attendance.push({ id: 'at2', date: '2027-01-12', classId: DB.classes[0].id, period: 2, marks: {} }); save();
+    const saved = JSON.parse(JSON.stringify(DB));
+    ok(saved.others.sBIO.attendance.length === 1 && saved.attendance.length === 1, 'one save carries both subjects');
+    const hs = hubSummary();
+    ok(hs && hs.subjects.join('|') === 'Chemistry|Biology' && hs.classes.some(c => c.subject === 'Biology') && hs.classes.some(c => c.subject === 'Chemistry'), 'Hub summary covers both subjects');
+    switchSubject('sBIO');
+    ok(DB.settings.subjectEn === 'Biology' && DB.attendance[0].marks.p1 === 'A' && DB.others.sCHE.attendance.length === 1, 'back to Biology: nothing mixed');
+    toast = () => {}; PROF.at = 0; await profileSync(true); toast = ot;
+    ok(DB.settings.subjectEn === 'Biology' && Object.keys(DB.others).join() === 'sCHE', 'syncing again keeps the subject in use and makes no duplicates');
+    const back = migrate(JSON.parse(JSON.stringify(DB)));
+    ok(back.others.sCHE.settings.categories && back.others.sCHE.classes.length === 2, 'loading the saved data restores every subject');
+  }
   S.handle = origHandle;
   // 5. sign out signs out of every app on the Hub and returns to the Hub
   localStorage.setItem('srs-session-v1', '{"x":1}'); META.dirty = false; saveMeta();
