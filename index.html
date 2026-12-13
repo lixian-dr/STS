@@ -391,7 +391,7 @@ function currentWeek() {
 function coverageOf(cid) {
   const c = byId(DB.classes, cid), ts = DB.topics.filter(t => t.form == c.form), cov = DB.coverage[cid] || {}, wk = currentWeek();
   const isDone = t => cov[t.id] && cov[t.id].status === 'C';
-  const done = ts.filter(isDone).length, due = wk == null ? null : ts.filter(t => t.week && t.week < wk);
+  const term = DB.settings.term || 'I', done = ts.filter(isDone).length, due = wk == null ? null : ts.filter(t => t.week && t.week < wk && (!t.term || t.term === term));
   const dueDone = due ? due.filter(isDone).length : null;
   return { total: ts.length, done, pct: ts.length ? rnd(done / ts.length * 100) : 0, due: due ? due.length : null, dueDone, behind: due ? dueDone < due.length : false, week: wk };
 }
@@ -1476,12 +1476,15 @@ async function checkPlannerOwner() {
 function planPreview(x, lessons) {
   const subj = DB.settings.subjectEn, term = DB.settings.term || 'I', ex = x && x.subjects && x.subjects[subj];
   if (!ex) return { error: `The Planner has no ${subj} scheme. Choose a subject the Planner has, in STS Settings.` };
-  const topics = [], adds = [], ups = [], idTopic = {};
-  Object.keys(FORM_N).forEach(f => (ex[f] || []).filter(t => t.term === term).forEach(t => {
-    const form = FORM_N[f], old = DB.topics.find(o => o.form == form && o.title.trim().toLowerCase() === t.topic.trim().toLowerCase());
-    const it = { form, title: t.topic, subs: t.subs, acts: t.acts || [], week: t.week, old }; topics.push(it); t.ids.forEach(id => { idTopic[id] = it; });
-    if (!old) adds.push(it); else if (old.week !== t.week || t.subs.some(s => !(old.subs || []).includes(s)) || (t.acts || []).some(a => !(old.acts || []).includes(a))) ups.push(it);
+  // the whole year's scheme (every term): each topic keeps its term and planned week; a topic that appears twice is one topic
+  const topics = [], adds = [], ups = [], idTopic = {}, key = (f, x) => f + '|' + x.trim().toLowerCase();
+  Object.keys(FORM_N).forEach(f => (ex[f] || []).forEach(t => {
+    const form = FORM_N[f], k = key(form, t.topic), seen = topics.find(i => key(i.form, i.title) === k);
+    if (seen) { (t.subs || []).forEach(x => { if (!seen.subs.includes(x)) seen.subs.push(x); }); (t.acts || []).forEach(x => { if (!seen.acts.includes(x)) seen.acts.push(x); }); t.ids.forEach(id => { idTopic[id] = seen; }); return; }
+    const old = DB.topics.find(o => key(o.form, o.title) === k);
+    const it = { form, title: t.topic, subs: (t.subs || []).slice(), acts: (t.acts || []).slice(), week: t.week, term: t.term || '', old }; topics.push(it); t.ids.forEach(id => { idTopic[id] = it; });
   }));
+  topics.forEach(it => { const old = it.old; if (!old) adds.push(it); else if (old.week !== it.week || (old.term || '') !== it.term || it.subs.some(x => !(old.subs || []).includes(x)) || it.acts.some(a => !(old.acts || []).includes(a))) ups.push(it); });
   const have = new Set(DB.lessons.map(l => l.planId).filter(Boolean)), less = [], noClass = [];
   (lessons || []).filter(l => l && l.subject === subj && l.date && !have.has(l.id)).forEach(l => {
     const form = FORM_N[l.form], dow = new Date(l.date + 'T12:00:00').getDay(), ofForm = DB.classes.filter(c => c.form == form);
@@ -1499,7 +1502,7 @@ async function pullFromPlanner() {
   if (!row || !row.export) return toast('Open the Teaching Planner once (signed in as you), then try again.');
   const P = planPreview(row.export, row.lessons);
   if (P.error) return toast(P.error);
-  const li = a => a.map(t => `<li>Form ${t.form}: ${esc(t.title)}${t.week ? ' — week ' + t.week : ''}</li>`).join('');
+  const li = a => a.map(t => `<li>Form ${t.form}: ${esc(t.title)}${t.term ? ' — term ' + t.term : ''}${t.week ? ', week ' + t.week : ''}</li>`).join('');
   modal('Pull from Planner', `<p>${esc(P.subj)}, term ${esc(P.term)}, Forms 1–4. Nothing is deleted.</p>
     <p><b>${P.adds.length}</b> new topic(s)${P.adds.length ? `<ul>${li(P.adds)}</ul>` : ''}</p>
     <p><b>${P.ups.length}</b> topic(s) updated (planned week or subtopics)${P.ups.length ? `<ul>${li(P.ups)}</ul>` : ''}</p>
@@ -1511,30 +1514,30 @@ async function pullFromPlanner() {
 function applyPlan(P, setTs) {
   let order = DB.topics.reduce((m, t) => Math.max(m, t.order || 0), 0);
   P.topics.forEach(it => {
-    if (it.old) { it.old.week = it.week; it.subs.forEach(s => { if (!(it.old.subs || (it.old.subs = [])).includes(s)) it.old.subs.push(s); }); it.acts.forEach(a => { if (!(it.old.acts || (it.old.acts = [])).includes(a)) it.old.acts.push(a); }); it.id = it.old.id; }
-    else { it.id = uid(); DB.topics.push({ id: it.id, form: it.form, title: it.title, subs: it.subs.slice(), acts: it.acts.slice(), week: it.week, order: ++order }); }
+    if (it.old) { it.old.week = it.week; it.old.term = it.term; it.subs.forEach(s => { if (!(it.old.subs || (it.old.subs = [])).includes(s)) it.old.subs.push(s); }); it.acts.forEach(a => { if (!(it.old.acts || (it.old.acts = [])).includes(a)) it.old.acts.push(a); }); it.id = it.old.id; }
+    else { it.id = uid(); DB.topics.push({ id: it.id, form: it.form, title: it.title, subs: it.subs.slice(), acts: it.acts.slice(), week: it.week, term: it.term, order: ++order }); }
   });
   P.less.forEach(x => DB.lessons.push({ id: uid(), date: x.l.date, classId: x.cls.id, period: 1, topicId: x.topic ? x.topic.id : '', sub: x.l.act || '', taught: '', homework: '',
     notes: 'From the Teaching Planner', planId: x.l.id }));
   if (setTs) DB.settings.termStart = P.ts;
   save(); render(); toast(`Pulled: ${P.adds.length} new topic(s), ${P.ups.length} updated, ${P.less.length} lesson(s)`);
 }
-function formTopics(f) { return DB.topics.filter(t => t.form == f).sort((a, b) => a.order - b.order); }
+function formTopics(f) { const tn = t => ({ I: 1, II: 2, III: 3 }[t.term] || 0); return DB.topics.filter(t => t.form == f).sort((a, b) => (tn(a) - tn(b)) || (a.order - b.order)); }
 function topSyl() {
   UI.tf = UI.tf || (DB.classes[0] ? DB.classes[0].form : 1); const l = formTopics(UI.tf);
   return `<div class="tabs">${[1, 2, 3, 4].map(f => `<button class="${UI.tf == f ? 'on' : ''}" onclick="UI.tf=${f};render()">Form ${f} (${formTopics(f).length})</button>`).join('')}</div>
   <div class="row"><button class="btn pri" onclick="topicForm()">+ Topic</button>${UI.isOwner ? '<button class="btn acc" onclick="pullFromPlanner()">Vuta kutoka Mpango (Pull from Planner)</button>' : ''}</div>` +
-    (l.map((t, i) => `<div class="li"><div class="grow"><b>${i + 1}. ${esc(t.title)}</b> <small>${t.week ? '• planned week ' + t.week : ''}</small>${(t.subs || []).length ? '<br><small>' + t.subs.map(esc).join(' • ') + '</small>' : ''}${(t.acts || []).length ? '<br><small class="mu">' + t.acts.length + ' learning activit' + (t.acts.length === 1 ? 'y' : 'ies') + '</small>' : ''}</div>
+    (l.map((t, i) => `<div class="li"><div class="grow"><b>${i + 1}. ${esc(t.title)}</b> <small>${t.term ? '• term ' + esc(t.term) : ''}${t.week ? (t.term ? ', week ' : '• planned week ') + t.week : ''}</small>${(t.subs || []).length ? '<br><small>' + t.subs.map(esc).join(' • ') + '</small>' : ''}${(t.acts || []).length ? '<br><small class="mu">' + t.acts.length + ' learning activit' + (t.acts.length === 1 ? 'y' : 'ies') + '</small>' : ''}</div>
      <button class="btn sm" onclick="topicMove('${t.id}',-1)">↑</button><button class="btn sm" onclick="topicMove('${t.id}',1)">↓</button><button class="btn sm sec" onclick="topicForm('${t.id}')">Edit</button><button class="btn sm dan" onclick="topicDel('${t.id}')">✕</button></div>`).join('') || '<p class="mu">No topics for this form yet.</p>');
 }
 function topicForm(id) {
   const t = id ? byId(DB.topics, id) : { title: '', form: UI.tf || 1, week: '', subs: [] };
   modal(id ? 'Edit topic' : 'Add topic', `<label>Topic<input id="f_t" value="${esc(t.title)}"></label>
-   <div class="grid2"><label>Form<select id="f_f">${[1, 2, 3, 4].map(f => `<option ${t.form == f ? 'selected' : ''}>${f}</option>`).join('')}</select></label><label>Planned week of the term<input id="f_w" type="number" min="1" max="30" value="${t.week || ''}"></label></div>
+   <div class="grid2"><label>Form<select id="f_f">${[1, 2, 3, 4].map(f => `<option ${t.form == f ? 'selected' : ''}>${f}</option>`).join('')}</select></label><label>Planned week of the term<input id="f_w" type="number" min="1" max="30" value="${t.week || ''}"></label><label>Term (Muhula)<select id="f_tm"><option value="">—</option>${['I', 'II'].map(x => `<option${(t.term || '') === x ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
    <label>Sub-topics (one per line)<textarea id="f_s">${esc((t.subs || []).join('\n'))}</textarea></label>
    <label>Learning activities — shughuli za ujifunzaji (one per line)<textarea id="f_ac" placeholder="e.g. Observing the structure of a flower">${esc((t.acts || []).join('\n'))}</textarea></label>`, () => {
     if (!val('f_t')) { toast('Enter the topic'); return false; }
-    Object.assign(t, { title: val('f_t'), form: +val('f_f'), week: +val('f_w') || '', subs: val('f_s').split(/\r?\n/).map(x => x.trim()).filter(Boolean), acts: val('f_ac').split(/\r?\n/).map(x => x.trim()).filter(Boolean) });
+    Object.assign(t, { title: val('f_t'), form: +val('f_f'), week: +val('f_w') || '', term: val('f_tm') || '', subs: val('f_s').split(/\r?\n/).map(x => x.trim()).filter(Boolean), acts: val('f_ac').split(/\r?\n/).map(x => x.trim()).filter(Boolean) });
     if (!id) { t.id = uid(); t.order = Math.max(0, ...DB.topics.map(x => x.order || 0)) + 1; DB.topics.push(t); }
     save(); render();
   });

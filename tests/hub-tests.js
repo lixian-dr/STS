@@ -61,17 +61,19 @@
   ownerFlag = true; UI.isOwner = null; await checkPlannerOwner(); ok(UI.isOwner === true, 'owner: Pull from Planner offered');
   UI.tt = 'syl'; UI.tf = 3; ok(topSyl().includes('pullFromPlanner()'), 'button shown on the scheme of work tab');
   await pullFromPlanner(); const pv = document.querySelector('#mb').innerHTML;
-  ok(/<b>1<\/b> new topic/.test(pv) && /<b>1<\/b> topic\(s\) updated/.test(pv) && /<b>1<\/b> lesson plan/.test(pv), 'preview: 1 new topic, 1 updated, 1 lesson');
+  ok(/<b>2<\/b> new topic/.test(pv) && /<b>1<\/b> topic\(s\) updated/.test(pv) && /<b>1<\/b> lesson plan/.test(pv), 'preview: 2 new topics (whole year), 1 updated, 1 lesson');
   ok(DB.topics.length === 1 && DB.lessons.length === 0, 'nothing changes before OK');
   document.querySelector('#f_ts').checked = true; document.querySelector('#mok').onclick();
   const tp = byId(DB.topics, 't-old'), tm = DB.topics.find(t => t.title === 'Coordination in mammals');
   ok(tp.week === 1 && tp.subs.join() === 'Plant hormones,Tropisms', 'existing topic updated: planned week and new subtopic');
-  ok(tm && tm.form === 3 && tm.week === 9 && !DB.topics.some(t => t.title === 'Research project'), 'new topic added for this term only');
+  const rpT = DB.topics.find(t => t.title === 'Research project');
+  ok(tm && tm.form === 3 && tm.week === 9 && tm.term === 'I' && rpT && rpT.term === 'II', "the whole year's topics come, each with its term");
+  ok(coverageOf('c3a').due == null || !DB.topics.filter(t => t.term === 'II').some(t => t.week && t.week < (currentWeek() || 0)), 'next term topics do not count as behind');
   const ls = DB.lessons[0];
   ok(DB.lessons.length === 1 && ls.classId === 'c3a' && ls.date === '2027-01-11' && ls.topicId === 't-old' && ls.planId === 'L1' && ls.sub === 'Investigate tropisms', 'lesson plan added to the Lesson log, linked to its topic and plan');
   ok(DB.settings.termStart === '2027-01-11', "term start set to the Planner's term opening");
   await pullFromPlanner(); ok(/<b>0<\/b> new topic/.test(document.querySelector('#mb').innerHTML) && /<b>0<\/b> lesson plan/.test(document.querySelector('#mb').innerHTML), 'pulling again adds nothing twice');
-  document.querySelector('#mok').onclick(); ok(DB.lessons.length === 1 && DB.topics.length === 2, 'still one lesson and two topics');
+  document.querySelector('#mok').onclick(); ok(DB.lessons.length === 1 && DB.topics.length === 3, 'still one lesson and three topics');
   // 7. Upload marks from a file (every teacher): names matched to the class, preview, then saved
   DB.students = [{ id: 's1', name: 'Asha Juma', classId: 'c3a', gender: 'F' }, { id: 's2', name: 'Baraka Ali Hassan', classId: 'c3a', gender: 'M' },
                  { id: 's3', name: 'Chausiku Musa', adm: 'K123', classId: 'c3a', gender: 'F' }, { id: 's4', name: 'Daudi Omari', classId: 'c3a', gender: 'M' }];
