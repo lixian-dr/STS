@@ -316,6 +316,7 @@
     const ra = repAttendance('k2a', addDays(td, -20), td); ok(/Wasichana|Girls/.test(ra) && /Wavulana|Boys/.test(ra), 'attendance register has girls and boys');
     DB.offDays = { [lastMon]: { why: 'holiday' } }; ok(!ttLessonsOn(lastMon).length, 'a day without lessons has none');
     go('settings'); h = document.querySelector('#main').innerHTML; ok(h.includes('Data safety &amp; backups') && h.indexOf('Subject &amp; term') < h.indexOf('Data safety'), 'online: backups tucked away at the end of Settings');
+    ok(!h.includes('Change password') && !h.includes('Sign out') && !h.includes('Create a PIN') && !h.includes('Made by') && h.includes('Online history') && h.includes('Start new term') && h.indexOf('Start new term') < h.indexOf('Data safety'), 'inside Innovista Shule: Settings without account, PIN and About boxes; new term with the term settings');
     DB = keepDB; PROF.info = keepInfo;
   }
   // 9. a school exam linked to an STS assessment: marks typed once, here or in Innovista Shule

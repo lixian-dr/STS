@@ -2072,12 +2072,13 @@ VIEWS.settings = function () {
   const tsBody = `<div class="grid2">${f('teacher', 'Teacher name')}${f('phone', 'Teacher phone', 'tel')}${f('school', 'School name')}${f('motto', 'School motto')}${f('address', 'Address')}${f('pobox', 'P.O. Box')}${f('hod', 'Head of department')}
    <label>School logo (shown on printouts)<input type="file" accept="image/*" onchange="logoUp(this)"></label></div>${s.logo ? `<div class="row"><img src="${s.logo}" style="height:56px"><button class="btn sm dan" onclick="setS('logo','')">Remove logo</button></div>` : ''}`;
   $('#main').innerHTML = `<h2>Settings</h2>${accountCard()}
-  ${linked ? `<div class="card" style="background:var(--pl)"><b>🏫 From your Innovista Shule profile</b><p class="mu" style="margin:4px 0 0">Your name (<b>${esc(s.teacher)}</b>), phone, school and subject are filled from the profile you completed in Innovista Shule (Wasifu wangu). Change them there and STS follows.</p>
-   <details style="margin-top:8px"><summary><b>Taarifa za printi (Printout details: motto, address, logo, head of department)</b></summary>${tsBody}</details></div>`
+  ${linked ? `<p class="mu" style="margin:0 0 10px">🏫 <b>${esc(s.teacher)}</b> • ${esc(s.school)} — jina, simu, shule na somo vinatoka kwenye wasifu wako wa Innovista Shule (from your Innovista Shule profile).</p>
+   <div class="card"><details><summary><b>Taarifa za printi (Printout details: motto, address, logo, head of department)</b></summary>${tsBody}</details></div>`
    : `<div class="card"><h3>Teacher &amp; school</h3>${tsBody}</div>`}
   <div class="card"><h3>Subject &amp; term</h3><div class="grid2">${f('subjectEn', 'Subject name (English)')}${f('subjectSw', 'Subject name (Kiswahili)')}
    <label>Term<select onchange="setS('term',this.value)"><option value="I" ${s.term === 'I' ? 'selected' : ''}>Muhula I</option><option value="II" ${s.term === 'II' ? 'selected' : ''}>Muhula II</option></select></label>${f('year', 'Year', 'number')}${f('termStart', 'Term start date (week 1)', 'date')}
-   <label>Language of printouts and parent messages<select onchange="setS('lang',this.value)"><option value="sw" ${s.lang === 'sw' ? 'selected' : ''}>Kiswahili</option><option value="en" ${s.lang === 'en' ? 'selected' : ''}>English</option></select></label></div></div>
+   <label>Language of printouts and parent messages<select onchange="setS('lang',this.value)"><option value="sw" ${s.lang === 'sw' ? 'selected' : ''}>Kiswahili</option><option value="en" ${s.lang === 'en' ? 'selected' : ''}>English</option></select></label></div>
+   <button class="btn sm acc" onclick="newTerm()">🗓️ Anza muhula mpya (Start new term)</button></div>
   <div class="card"><h3>Classes / streams I teach</h3>${DB.classes.map(c => `<div class="li"><div class="grow"><b>${esc(c.name)}</b> <small>Form ${c.form} • ${studentsOf(c.id).length} students</small></div><button class="btn sm sec" onclick="classForm('${c.id}')">Rename / edit</button><button class="btn sm dan" onclick="classDel('${c.id}')">Delete</button></div>`).join('')}<button class="btn sm pri" onclick="classForm()">+ Add class</button></div>
   <div class="card"><h3>Grading scale</h3><div class="tw"><table class="tbl"><tr><th>Grade</th><th>Marks</th><th>Remark</th></tr>${GRADES.map(g => `<tr><td>${gb(g)}</td><td>${g.min}–${g.max}</td><td>${g.sw}</td></tr>`).join('')}</table></div></div>
   <div class="card"><h3>Assessment categories &amp; weights</h3>${s.categories.map((c, i) => `<div class="row"><input value="${esc(c.name)}" title="Name" onchange="setCat(${i},'name',this.value)" style="margin:0"><input value="${esc(c.sw || '')}" title="Kiswahili name" placeholder="Kiswahili" onchange="setCat(${i},'sw',this.value)" style="margin:0"><input type="number" value="${c.weight}" onchange="setCat(${i},'weight',this.value)" style="width:76px;margin:0"><button class="btn sm dan" onclick="catDel(${i})">✕</button></div>`).join('')}
@@ -2086,18 +2087,18 @@ VIEWS.settings = function () {
    <label>Kiswahili<textarea onchange="byId(DB.settings.templates,UI.te).sw=this.value;save()">${esc(tp.sw)}</textarea></label><label>English<textarea onchange="byId(DB.settings.templates,UI.te).en=this.value;save()">${esc(tp.en)}</textarea></label>
    <p class="mu">Placeholders: {jina_mwanafunzi} {jina_mzazi} {kidato} {somo} {alama} {gredi} {nafasi} {jumla} {mahudhurio} {tarehe} {mwalimu} {shule} {tathmini} {ujumbe}</p>
    <button class="btn sm" onclick="if(confirm('Reset ALL templates to the original text?')){DB.settings.templates=DEF_TEMPLATES();save();render()}">Reset templates</button></div>
-  ${securityCard()}
+  ${ONHUB && SESS && !SEC.lock ? '' : securityCard()}
   <div class="card">${SESS ? '<details><summary><h3 style="display:inline">Data safety &amp; backups</h3> <span class="mu">— everything is saved online already</span></summary>' : '<h3>Data safety</h3>'}<p class="mu">${SESS ? 'Your data is saved in your online account and on this device. A backup file is still a good extra copy.' : 'Everything is stored in this browser on this device.'} Back up often and keep the file somewhere safe (e.g. send it to yourself on WhatsApp or email). Last backup: <b>${ba == null ? 'never' : ba === 0 ? 'today' : ba + ' day(s) ago'}</b></p><p class="mu">🔐 The backup file is <b>not</b> protected by your PIN — keep it private.</p>
    <div class="short"><button class="btn pri" onclick="exportBackup()">💾 Export backup</button><label class="btn sec" style="margin:0">📂 Import backup<input type="file" accept=".json,application/json" class="hid" onchange="importBackup(this)"></label>
-   <button class="btn acc" onclick="newTerm()">🗓️ Start new term</button><button class="btn" onclick="loadDemo()">Load demo data</button><button class="btn dan" onclick="clearAll()">Clear all data</button></div>
+<button class="btn" onclick="loadDemo()">Load demo data</button><button class="btn dan" onclick="clearAll()">Clear all data</button></div>
    ${DB.archives.length ? `<h4>Archived terms</h4>${DB.archives.map((a, i) => `<div class="li"><div class="grow"><b>Muhula ${a.term} ${a.year}</b> <small>archived ${fmtDate(a.date)} • ${a.data.assessments.length} assessments, ${a.data.attendance.length} registers</small></div><button class="btn sm sec" onclick="download('archive-${a.term}-${a.year}.json',JSON.stringify(DB.archives[${i}]),'application/json')">Download</button><button class="btn sm dan" onclick="if(confirm('Delete this archive for good?')){DB.archives.splice(${i},1);save();render()}">✕</button></div>`).join('')}` : ''}${SESS ? '</details>' : ''}</div>
-  <div class="card"><h3>About</h3><p class="mu">Subject Teacher System v${APP_VERSION}${BUILD ? ' (build ' + BUILD + ')' : ''} • ${CAP ? 'Android app' : 'web app'} • works offline • ${SESS ? 'saved to your private online account' : 'your data stays on this device'}${location.protocol.indexOf('http') === 0 || CAP ? '' : ' • opened as a file (install from the web address for the full app)'}.</p>
+  ${ONHUB && SESS ? `<p class="mu" style="text-align:center;font-size:13px;margin:14px 0 4px">Subject Teacher System v${APP_VERSION} • ${BRAND.name} • WhatsApp ${BRAND.wa}</p>` : `<div class="card"><h3>About</h3><p class="mu">Subject Teacher System v${APP_VERSION}${BUILD ? ' (build ' + BUILD + ')' : ''} • ${CAP ? 'Android app' : 'web app'} • works offline • ${SESS ? 'saved to your private online account' : 'your data stays on this device'}${location.protocol.indexOf('http') === 0 || CAP ? '' : ' • opened as a file (install from the web address for the full app)'}.</p>
    <div class="ip"><div style="opacity:.8;font-size:13px">Made by</div><div class="row" style="gap:12px;align-items:center;margin:0"><span class="ipmark">IP</span><span class="wm">${BRAND.name}</span></div>
    <p>Innovista Prime builds digital systems for teachers and schools, and provides notes, schemes of work and lesson plans.</p>
    <p>Need help, training or a system of your own? <b>WhatsApp: ${BRAND.wa}</b></p>
    <button class="btn" onclick="openOut('https://wa.me/' + BRAND.waIntl + '?text=' + encodeURIComponent('Habari Innovista Prime, nahitaji msaada kuhusu Subject Teacher System.'))">💬 WhatsApp Innovista Prime</button>
    <p style="opacity:.7;font-size:12.5px">© ${new Date().getFullYear()} ${BRAND.name}. All rights reserved.</p></div>
-   ${CAP ? `<button class="btn sm sec" onclick="checkApk(true)">Check for app update</button>` : ''}</div>`;
+   ${CAP ? `<button class="btn sm sec" onclick="checkApk(true)">Check for app update</button>` : ''}</div>`}`;
 };
 function setCat(i, k, v) { DB.settings.categories[i][k] = k === 'weight' ? (+v || 0) : v; save(); render(); }
 function catDel(i) {
@@ -2726,6 +2727,7 @@ function reLogin() {
    ===================================================================== */
 function accountCard() {
   if (!SESS) return '';
+  if (ONHUB) return `<p class="mu" style="margin:0 0 10px">☁️ ${esc(statusText())} • ${esc(SESS.user.email)} • <a href="#" onclick="historyView();return false">Historia ya mtandaoni (Online history)</a></p>`;
   return `<div class="card sec-card"><h3>☁️ Account &amp; online saving</h3>
    <p>Signed in as <b>${esc(SESS.user.email)}</b></p><p class="mu">${esc(statusText())}</p>
    <div class="row wrap"><button class="btn sm pri" onclick="syncNow().then(render)">↻ Save / check now</button><button class="btn sm sec" onclick="historyView()">🕘 Online history</button><button class="btn sm sec" onclick="pwChange()">Change password</button><button class="btn sm dan" onclick="signOut()">Sign out</button></div></div>`;
