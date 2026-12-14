@@ -82,6 +82,9 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
 @media(max-width:560px){.ab.lab{width:100%}.ab.lab button{flex:1;justify-content:center;padding:0 4px;font-size:12px;flex-direction:column;gap:0;line-height:1.1}}
 .savebar{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .savebar.warn{background:#fff4e0;border:1px solid #e8b35a;color:#6b4300}.savebar.ok{background:#e6f5ec;border:1px solid #8fcaa6;color:#14532d}.savebar .grow{flex:1;min-width:180px}
+.attbar{position:sticky;top:56px;z-index:6;background:#fff;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.li.cmp .ml{display:none}.li.cmp{padding:4px 10px;margin-bottom:3px;border-radius:8px;flex-wrap:nowrap}.li.cmp .grow{min-width:0;font-size:14px}.li.cmp .grow b{font-weight:600}.li.cmp .ab button{height:34px;min-width:38px;border-radius:8px}
+@media(max-width:560px){.li.cmp .ab.lab{width:auto}.li.cmp .ab.lab button{flex:0 0 auto;width:36px;min-width:36px;padding:0}.li.cmp .ab.lab button span{display:none}.li.cmp{flex-wrap:wrap}}
 .ab .onP{background:#1e8e5a;color:#fff;border-color:#1e8e5a}.ab .onA{background:#c0392b;color:#fff;border-color:#c0392b}.ab .onL{background:#d08a1c;color:#fff;border-color:#d08a1c}.ab .onE{background:#5b6f8a;color:#fff;border-color:#5b6f8a}
 .mrow .mk{width:92px;text-align:center;font-weight:700;margin:0}.mrow .mk.q{width:62px;padding:9px 4px}
 .mp{min-width:74px;font-weight:700;font-size:14px}.qs{display:flex;gap:5px;overflow-x:auto;width:100%}
@@ -241,6 +244,8 @@ function blankDB() {
     messages: [],     // {id,date,sid,studentName,parent,phone,method,text,status}
     comments: {},     // edited teacher comments for the student report {sid:text}
     archives: [],     // previous terms
+    missed: {},       // timetable lessons with no record: {classId|date|slot:{st:'nh'|'mk',why,note,mk,time,classId,date,per}}
+    offDays: {},      // whole days without lessons {date:{why,note}}
     lastBackup: null
   };
 }
@@ -494,7 +499,10 @@ function navToggle(on) {
   document.body.classList.toggle('nav-open', on);
 }
 try { if (localStorage.getItem('sts-navhide') === '1') document.body.classList.add('nav-hide'); } catch (e) {}
-function go(view, params) { navToggle(false); Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
+function go(view, params) {
+  navToggle(false);
+  if (view === 'att' && !(params && params.acid)) { const L = currentLesson(); if (L) Object.assign(UI, { at: 'take', acid: L.c.id, adate: L.date, aper: L.per }); }
+  Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
 function render() {
   const v = UI.view, cur = NAVOF[v] || v, s = DB.settings;
   const subs = subjects();
@@ -637,28 +645,32 @@ VIEWS.dash = function () {
   const wAtt = weekAttRate(), ba = backupAge(), wsum = DB.settings.categories.reduce((a, c) => a + (+c.weight || 0), 0);
   const covAll = covs.length ? rnd(covs.reduce((a, x) => a + x.v.pct, 0) / covs.length) : 0;
   let al = '';
-  if ((ba == null || ba >= 7) && !(SESS && META.lastSync && Date.now() - META.lastSync < 3 * 864e5)) al += `<div class="alert bad" onclick="exportBackup()">💾 ${ba == null ? 'No backup has been made yet' : 'Last backup was ' + ba + ' days ago'} — tap to back up now</div>`;
+  const useTT = ttMine(), miss = useTT ? missedOpen() : [], gAll = sexCount(DB.students);
+  if (miss.length) al += `<div class="alert bad" onclick="const e=$('#missCard');e&&e.scrollIntoView()">📌 Vipindi ${miss.length} vya ratiba havijarekodiwa (${miss.length} timetable lesson(s) not recorded)</div>`;
+  if (!SESS && (ba == null || ba >= 7)) al += `<div class="alert bad" onclick="exportBackup()">💾 ${ba == null ? 'No backup has been made yet' : 'Last backup was ' + ba + ' days ago'} — tap to back up now</div>`;
   if (wsum !== 100) al += `<div class="alert bad" onclick="go('settings')">⚖ Category weights total ${wsum}% (should be 100%)</div>`;
   if (lowAtt) al += `<div class="alert" onclick="go('att',{at:'rep'})">🚸 ${lowAtt} student(s) below 75% attendance</div>`;
   if (fail || weak) al += `<div class="alert" onclick="go('reports',{rtype:'help'})">📉 ${fail} student(s) with F and ${weak} with D need help</div>`;
   behind.forEach(x => al += `<div class="alert" onclick="go('topics',{tt:'cov',tc:'${x.c.id}'})">⏳ ${esc(x.c.name)} is behind schedule (${x.v.dueDone}/${x.v.due} planned topics completed)</div>`);
   const recent = DB.assessments.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
   $('#main').innerHTML = `<h2>Dashboard</h2>
-  <div class="stats"><div class="stat"><b>${DB.students.length}</b><span>Students in ${DB.classes.length} class(es)</span></div>
+  <div class="stats"><div class="stat"><b>${DB.students.length}</b><span>Students in ${DB.classes.length} class(es) • Ke ${gAll.F} · Me ${gAll.M}</span></div>
    <div class="stat"><b>${wAtt == null ? '-' : wAtt + '%'}</b><span>Attendance this week</span></div>
    <div class="stat"><b>${covAll}%</b><span>Topics completed${currentWeek() != null ? ' • week ' + currentWeek() : ''}</span></div>
    <div class="stat"><b>${DB.assessments.length}</b><span>Assessments this term</span></div></div>
   <div class="card"><h3>Shortcuts</h3><div class="short">
    <button class="btn pri" onclick="go('att',{at:'take'})">✅ Take Attendance</button><button class="btn pri" onclick="go('assess');assessForm()">📝 New Assessment</button>
    <button class="btn sec" onclick="go('assess')">✏️ Enter Marks</button><button class="btn sec" onclick="go('reports')">🖨️ Print Reports</button>
-   <button class="btn sec" onclick="go('msgs')">💬 Send Messages</button><button class="btn acc" onclick="exportBackup()">💾 Backup Now</button></div></div>
+   <button class="btn sec" onclick="go('msgs')">💬 Send Messages</button>${SESS ? '' : '<button class="btn acc" onclick="exportBackup()">💾 Backup Now</button>'}</div></div>
   ${al ? `<div class="card"><h3>Alerts</h3>${al}</div>` : ''}
-  <div class="card"><h3>Today's classes <span class="mu">${fmtDate(td)}</span></h3>${todays.length ? todays.map(c => {
+  ${useTT ? `<div class="card"><h3>Vipindi vya leo (Today's lessons) <span class="mu">${fmtDate(td)} • ratiba ya shule (school timetable)</span></h3>${todayLessonsHtml()}</div>
+  ${miss.length ? `<div class="card" id="missCard"><h3>Vipindi visivyorekodiwa (Missed lessons) <span class="mu">${miss.length}</span></h3><p class="mu">Vilikuwa kwenye ratiba lakini havina mahudhurio wala lesson log. (On the timetable, but no attendance or lesson log.)</p>${miss.slice(-5).reverse().map(missedRow).join('')}${miss.length > 5 ? `<details><summary class="mu">+ ${miss.length - 5} vya zamani zaidi (older)</summary>${miss.slice(0, -5).reverse().map(missedRow).join('')}</details>` : ''}${miss.length > 1 ? `<button class="btn sm sec" style="margin-top:8px" onclick="missedAll()">Vyote ${miss.length}: havikufanyika… (Mark all as not held)</button>` : ''}</div>` : ''}` :
+  `<div class="card"><h3>Today's classes <span class="mu">${fmtDate(td)}</span></h3>${todays.length ? todays.map(c => {
     const done = DB.attendance.some(s => s.classId === c.id && s.date === td);
-    return `<div class="li"><div class="grow"><b>${esc(c.name)}</b><br><small>${studentsOf(c.id).length} students • ${done ? 'attendance taken ✓' : 'attendance not taken'}</small></div><button class="btn sm pri" onclick="go('att',{at:'take',acid:'${c.id}',adate:'${td}'})">Attendance</button></div>`;
-  }).join('') : '<p class="mu">No classes set for today. Set teaching days for each class under Students → class → Edit.</p>'}</div>
+    return `<div class="li"><div class="grow"><b>${esc(c.name)}</b><br><small>${studentsOf(c.id).length} students (Ke ${sexCount(studentsOf(c.id)).F}, Me ${sexCount(studentsOf(c.id)).M}) • ${done ? 'attendance taken ✓' : 'attendance not taken'}</small></div><button class="btn sm pri" onclick="go('att',{at:'take',acid:'${c.id}',adate:'${td}'})">Attendance</button></div>`;
+  }).join('') : '<p class="mu">No classes set for today. Set teaching days for each class under Students → class → Edit.</p>'}</div>`}
   <div class="card"><h3>My classes</h3><div class="tw"><table class="tbl"><tr><th>Class</th><th>Students</th><th>Avg term mark</th><th>Topics done</th></tr>
-   ${covs.map(x => { const a = classAvg(x.c.id); return `<tr><td><b>${esc(x.c.name)}</b></td><td>${studentsOf(x.c.id).length}</td><td>${a == null ? '-' : a + '% ' + gb(gradeOf(a))}</td><td>${x.v.done}/${x.v.total} (${x.v.pct}%)${x.v.behind ? ' <span class="red">behind</span>' : ''}</td></tr>`; }).join('')}</table></div></div>
+   ${covs.map(x => { const a = classAvg(x.c.id); const g = sexCount(studentsOf(x.c.id)); return `<tr><td><b>${esc(x.c.name)}</b></td><td>${g.F + g.M} <small class="mu">(Ke ${g.F} · Me ${g.M})</small></td><td>${a == null ? '-' : a + '% ' + gb(gradeOf(a))}</td><td>${x.v.done}/${x.v.total} (${x.v.pct}%)${x.v.behind ? ' <span class="red">behind</span>' : ''}</td></tr>`; }).join('')}</table></div></div>
   <div class="card"><h3>Recent assessments</h3>${recent.map(a => `<div class="li tap" onclick="go('marks',{aid:'${a.id}'})"><div class="grow"><b>${esc(a.title)}</b><br><small>${esc(catName(a.catId))} • ${fmtDate(a.date)} • ${a.classIds.map(i => esc((byId(DB.classes, i) || {}).name || '')).join(', ')}</small></div><span class="mu">/${a.max}</span></div>`).join('') || '<p class="mu">None yet.</p>'}</div>`;
 };
 
@@ -920,6 +932,133 @@ function noteForm(sid) {
 function noteDel(sid, nid) { if (!confirm('Delete this note?')) return; const s = byId(DB.students, sid); s.notes = s.notes.filter(n => n.id !== nid); save(); render(); }
 
 /* =====================================================================
+   SCHOOL TIMETABLE: the timetable published in Innovista Shule says when this teacher teaches each class.
+   It fills "today's lessons", opens attendance on the lesson that is on now, and lists the lessons that
+   were on the timetable but have no attendance or lesson log ("missed"): record late, not held (reason) or make-up.
+   ===================================================================== */
+const STT = { t: null, busy: false, at: 0 };
+try { STT.t = JSON.parse(localStorage.getItem('sts_tt_v1') || 'null'); } catch (e) { STT.t = null; }
+async function ttSync(force) {
+  if (!SESS || !PROF.info || STT.busy || navigator.onLine === false) return;
+  if (!force && Date.now() - STT.at < 10 * 60e3) return;
+  STT.busy = true;
+  try {
+    const r = await api('/rest/v1/school_timetables?select=id,name,structure,cells,created_at,updated_at&published=eq.true&school_id=eq.' + PROF.info.sid + '&order=created_at.desc&limit=1');
+    STT.at = Date.now();
+    const x = r && r[0], t = x ? { id: x.id, name: x.name, structure: x.structure || { days: {} }, cells: x.cells || {}, from: String(x.created_at || '').slice(0, 10), up: x.updated_at } : null;
+    const changed = (t ? t.id + t.up : '') !== (STT.t ? STT.t.id + STT.t.up : '');
+    STT.t = t; try { localStorage.setItem('sts_tt_v1', JSON.stringify(t)); } catch (e) {}
+    if (changed && ['dash', 'att', 'lessons'].includes(UI.view)) render();
+  } catch (e) { if (!e.offline && !e.login) console.warn('timetable', e.message); }
+  finally { STT.busy = false; }
+}
+const TT_WHY = [['exam', 'Mtihani (Exam)'], ['event', 'Tukio au sherehe ya shule (School event)'], ['away', 'Mwalimu hakuwepo (Teacher away)'], ['holiday', 'Sikukuu / likizo (Holiday)'], ['other', 'Nyingine (Other)']];
+const whyName = k => ((TT_WHY.find(x => x[0] === k) || [])[1] || k || '');
+const hm2m = s => { const p = String(s || '').split(':'); return p.length < 2 ? null : +p[0] * 60 + +p[1]; };
+const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+/* does the published timetable have any lesson of this subject in one of my classes? */
+function ttMine() {
+  const t = STT.t, subj = DB.settings.subjectId; if (!t || !subj) return false;
+  const mine = new Set(DB.classes.map(c => c.regStream).filter(Boolean));
+  return Object.entries(t.cells || {}).some(([k, c]) => c && c.s === subj && mine.has(k.split('|')[0]));
+}
+/* the lessons of one date: [{key,c,date,slot,pers,per,start,end,n,makeup}] (a double covers two periods) */
+function ttLessonsOn(date) {
+  if (!ttMine()) return null;
+  const out = []; if ((DB.offDays || {})[date]) return out;
+  const t = STT.t, subj = DB.settings.subjectId, dow = new Date(date + 'T12:00:00').getDay(), day = (t.structure.days || {})[dow] || [];
+  DB.classes.forEach(c => {
+    if (!c.regStream) return;
+    Object.entries(t.cells).forEach(([k, cell]) => {
+      const [st, d, sl] = k.split('|'); if (st !== c.regStream || +d !== dow || !cell || cell.s !== subj) return;
+      const i = day.findIndex(x => x.id === sl); if (i < 0) return;
+      const slots = [day[i]]; if (cell.span === 2) { const nx = day.slice(i + 1).find(x => x.kind === 'lesson'); if (nx) slots.push(nx); }
+      const pers = slots.map(x => /^p\d+$/.test(x.id) ? +x.id.slice(1) : null).filter(x => x != null);
+      out.push({ key: c.id + '|' + date + '|' + sl, c, date, slot: sl, pers, per: pers[0] || 1, start: slots[0].start, end: slots[slots.length - 1].end });
+    });
+  });
+  Object.entries(DB.missed || {}).forEach(([k, m]) => {           // make-up lessons planned for this date
+    const c = m.st === 'mk' && m.mk === date && byId(DB.classes, m.classId); if (!c) return;
+    out.push({ key: 'mk:' + k, c, date, slot: '', pers: [m.per || 1], per: m.per || 1, start: m.time || '', end: '', makeup: k });
+  });
+  out.forEach(L => L.n = out.filter(x => x.c === L.c).length);
+  return out.sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
+}
+const perLabel = L => L.makeup ? 'Fidia (make-up)' : 'Kipindi ' + (L.pers.length > 1 ? L.pers[0] + '–' + L.pers[L.pers.length - 1] : L.per);
+/* recorded: an attendance register or lesson-log entry for that class and date (same period, or the only lesson that day) */
+function lessonDone(L) {
+  const p = DB.attendance.filter(s => s.classId === L.c.id && s.date === L.date).map(s => +s.period)
+    .concat(DB.lessons.filter(l => l.classId === L.c.id && l.date === L.date).map(l => +l.period));
+  return !!p.length && (p.some(x => L.pers.includes(x)) || L.n === 1);
+}
+/* the lesson on now (from 10 minutes before it starts until it ends) */
+function currentLesson() {
+  const n = hm2m(nowHM()); return (ttLessonsOn(today()) || []).find(L => L.start && hm2m(L.start) - 10 <= n && (L.end ? n <= hm2m(L.end) : n <= hm2m(L.start) + 80)) || null;
+}
+/* timetable lessons from the start of the term (or of the timetable) up to yesterday, with what happened to each */
+function ttHistory(from, to) {
+  if (!ttMine()) return [];
+  const td = today(); from = [from || DB.settings.termStart, STT.t.from].filter(Boolean).sort().pop() || addDays(td, -14);
+  if (from < addDays(td, -150)) from = addDays(td, -150);
+  to = to && to < td ? to : addDays(td, -1);
+  const out = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) (ttLessonsOn(d) || []).forEach(L => {
+    if (L.makeup) return;
+    const m = (DB.missed || {})[L.key];
+    L.state = lessonDone(L) ? 'done' : !m ? 'open' : m.st === 'nh' ? 'nh' : m.mk < td && (DB.attendance.some(s => s.classId === L.c.id && s.date === m.mk) || DB.lessons.some(l => l.classId === L.c.id && l.date === m.mk)) ? 'madeup' : m.mk < td ? 'open' : 'mk';
+    L.m = m; out.push(L);
+  });
+  return out;
+}
+const missedOpen = () => ttHistory().filter(L => L.state === 'open');
+function missedRow(L) {
+  const m = L.m, late = m && m.st === 'mk' && m.mk < today();
+  return `<div class="li"><div class="grow"><b>${fmtDate(L.date)} • ${esc(L.c.name)}</b> <small>${perLabel(L)}${L.start ? ' (' + L.start + '–' + L.end + ')' : ''}</small>${late ? `<br><small class="red">Fidia ya ${fmtDate(m.mk)} haikurekodiwa (The make-up was not recorded)</small>` : ''}</div>
+   <button class="btn sm pri" onclick="go('att',{at:'take',acid:'${L.c.id}',adate:'${L.date}',aper:${L.per}})">Rekodi sasa (Record)</button><button class="btn sm sec" onclick="missedForm('${L.key}')">Hakikufanyika / Fidia</button></div>`;
+}
+function missedForm(key) {
+  const L = ttHistory().find(x => x.key === key); if (!L) return toast('This lesson is no longer on the list');
+  const m = L.m || {};
+  modal('Kipindi kisichorekodiwa (Missed lesson)', `<p style="margin-top:0"><b>${esc(L.c.name)}</b> • ${fmtDate(L.date)} • ${perLabel(L)}${L.start ? ' (' + L.start + '–' + L.end + ')' : ''}</p>
+   <p class="mu">Kama kilifundishwa, funga dirisha hili ubonyeze <b>Rekodi sasa (Record)</b>. (If it was taught, close this and tap Record.)</p>
+   <label>Nini kilitokea? (What happened?)<select id="f_ms" onchange="$('#f_mkw').classList.toggle('hid',this.value!=='mk')"><option value="nh" ${m.st !== 'mk' ? 'selected' : ''}>Hakikufanyika (Not held)</option><option value="mk" ${m.st === 'mk' ? 'selected' : ''}>Hakikufanyika, nitakifidia (Not held, I will make it up)</option></select></label>
+   <label>Sababu (Reason)<select id="f_mw">${TT_WHY.map(([k, l]) => `<option value="${k}" ${m.why === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+   <label>Maelezo (Note, optional)<input id="f_mn" value="${esc(m.note || '')}"></label>
+   <div id="f_mkw" class="grid2 ${m.st === 'mk' ? '' : 'hid'}"><label>Siku ya fidia (Make-up date)<input type="date" id="f_md" value="${esc(m.mk || '')}" min="${today()}"></label><label>Saa (Time)<input type="time" id="f_mt" value="${esc(m.time || '')}"></label></div>
+   <label class="chk"><input type="checkbox" id="f_mday"> Siku nzima hapakuwa na masomo shuleni (No lessons at all that day: all its lessons leave the list)</label>`, () => {
+    const st = val('f_ms'), mk = val('f_md');
+    if (st === 'mk' && !mk) { toast('Chagua siku ya fidia (Choose the make-up date)'); return false; }
+    DB.missed = DB.missed || {};
+    if ($('#f_mday').checked) { DB.offDays = DB.offDays || {}; DB.offDays[L.date] = { why: val('f_mw'), note: val('f_mn') }; }
+    DB.missed[key] = { st, why: val('f_mw'), note: val('f_mn'), mk: st === 'mk' ? mk : '', time: st === 'mk' ? val('f_mt') : '', classId: L.c.id, date: L.date, per: L.per };
+    save(); render(); toast(st === 'mk' ? 'Fidia imewekwa (Make-up set)' : 'Imehifadhiwa (Saved)');
+  });
+}
+/* e.g. the timetable came in the middle of the term: every lesson still on the list is marked not held, with one reason */
+function missedAll() {
+  const l = missedOpen(); if (!l.length) return;
+  modal('Vipindi vyote visivyorekodiwa (All missed lessons)', `<p>Vipindi <b>${l.length}</b> (${fmtDate(l[0].date)} – ${fmtDate(l[l.length - 1].date)}) vitawekwa <b>havikufanyika (not held)</b>. Kama kimojawapo kilifundishwa, kirekodi kwanza. (If any was taught, record it first.)</p>
+   <label>Sababu (Reason)<select id="f_mw">${TT_WHY.map(([k, x]) => `<option value="${k}">${x}</option>`).join('')}</select></label><label>Maelezo (Note, optional)<input id="f_mn"></label>`, () => {
+    DB.missed = DB.missed || {}; const why = val('f_mw'), note = val('f_mn');
+    l.forEach(L => DB.missed[L.key] = { st: 'nh', why, note, mk: '', time: '', classId: L.c.id, date: L.date, per: L.per });
+    save(); render(); toast('Vipindi ' + l.length + ' vimewekwa havikufanyika (marked not held)');
+  });
+}
+/* today's lessons for the dashboard and the attendance screen */
+function todayLessonsHtml() {
+  const td = today(), l = ttLessonsOn(td), off = (DB.offDays || {})[td], cur = currentLesson();
+  if (off) return `<p class="mu">Leo hakuna masomo: ${esc(whyName(off.why))}. <a href="#" onclick="delete DB.offDays['${td}'];save();render();return false">Ondoa (Undo)</a></p>`;
+  if (!l.length) return '<p class="mu">Huna kipindi leo kwenye ratiba ya shule. (No lessons today on the school timetable.)</p>';
+  return l.map(L => {
+    const done = lessonDone(L), now = cur && cur.key === L.key, ss = studentsOf(L.c.id), g = sexCount(ss);
+    return `<div class="li"${now ? ' style="border:2px solid var(--p)"' : ''}><div class="grow"><b>${L.start ? esc(L.start) + (L.end ? '–' + esc(L.end) : '') + ' • ' : ''}${esc(L.c.name)}</b> <small>${perLabel(L)}</small>${now ? ' <span class="chip" style="background:var(--p);color:#fff;border-radius:8px;padding:1px 7px;font-size:12px">Sasa (Now)</span>' : ''}<br>
+     <small>${ss.length} students (Ke ${g.F}, Me ${g.M}) • ${done ? '<span style="color:#1e8e5a">attendance taken ✓</span>' : 'attendance not taken'}</small></div>
+     <button class="btn sm ${done ? 'sec' : 'pri'}" onclick="go('att',{at:'take',acid:'${L.c.id}',adate:'${td}',aper:${L.per}})">Attendance</button></div>`;
+  }).join('');
+}
+const sexCount = ss => ({ F: ss.filter(s => s.gender === 'F').length, M: ss.filter(s => s.gender !== 'F').length });
+
+/* =====================================================================
    SECTION E: ATTENDANCE
    ===================================================================== */
 VIEWS.att = function () {
@@ -934,19 +1073,29 @@ function attSession(create) {
 }
 function attTake() {
   UI.acid = validClass(UI.acid); UI.adate = UI.adate || today(); UI.aper = UI.aper || 1;
-  const s = attSession(false), sts = studentsOf(UI.acid);
-  return `<div class="card"><div class="grid3"><label>Class<select onchange="UI.acid=this.value;render()">${classOpts(UI.acid)}</select></label>
+  const s = attSession(false), sts = studentsOf(UI.acid), tl = UI.adate === today() ? ttLessonsOn(today()) || [] : [], cmp = UI.attCmp != null ? UI.attCmp : sts.length > 25;
+  const strip = tl.length ? `<div class="row wrap" style="margin:0 0 8px"><span class="mu">Ratiba ya leo (Today):</span>${tl.map(L => `<button class="btn sm ${L.c.id === UI.acid && L.pers.includes(+UI.aper) ? 'pri' : 'sec'}" onclick="Object.assign(UI,{acid:'${L.c.id}',adate:'${L.date}',aper:${L.per}});render()">${L.start ? esc(L.start) + ' • ' : ''}${esc(L.c.name)} • ${perLabel(L)}${lessonDone(L) ? ' ✓' : ''}</button>`).join('')}</div>` : '';
+  return `<div class="card">${strip}<div class="grid3"><label>Class<select onchange="UI.acid=this.value;render()">${classOpts(UI.acid)}</select></label>
    <label>Date<input type="date" value="${UI.adate}" onchange="UI.adate=this.value||today();render()"></label>
    <label>Period<select onchange="UI.aper=+this.value;render()">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(p => `<option ${p == UI.aper ? 'selected' : ''}>${p}</option>`).join('')}</select></label></div>
    <div class="row wrap"><button class="btn pri" onclick="attAll()">✓ Mark all present</button><button class="btn sec" onclick="lessonForm(null,{classId:UI.acid,date:UI.adate,period:UI.aper})">+ Log this lesson</button>${s ? `<button class="btn sm dan" onclick="attDel()">Delete this register</button>` : ''}</div>
-   <p class="mu">Call each name and choose Present, Absent, Late or Excused. Every tap is saved on this device straight away.</p><p id="attCount" class="mu">${attCountText(s)}</p></div>
+   <p class="mu">Call each name and choose Present, Absent, Late or Excused. Every tap is saved on this device straight away.</p>
+   <label class="chk"><input type="checkbox" ${cmp ? 'checked' : ''} onchange="UI.attCmp=this.checked;keepScroll(render)"> Orodha fupi (Compact list) — mstari mmoja kwa kila mwanafunzi (one line per student)</label>${cmp ? `<p class="mu sm cmpkey">P = Yupo (Present) • A = Hayupo (Absent) • L = Amechelewa (Late) • E = Ruhusa (Excused)</p>` : ''}</div>
+   <div id="attCount" class="attbar">${attCountText(s)}</div>
    <div id="attSave">${attSaveHtml(s)}</div>` +
-    (sts.map(st => `<div class="li" id="ar_${st.id}">${attRow(st, s)}</div>`).join('') || '<p class="mu">No students in this class.</p>');
+    (sts.map((st, i) => `<div class="li${cmp ? ' cmp' : ''}" id="ar_${st.id}">${attRow(st, s, i + 1)}</div>`).join('') || '<p class="mu">No students in this class.</p>');
 }
-function attCountText(s) { if (!s) return ''; const c = { P: 0, A: 0, L: 0, E: 0 }; Object.values(s.marks).forEach(m => c[m]++); return `<b>Present ${c.P} • Absent ${c.A} • Late ${c.L} • Excused ${c.E}</b>`; }
-function attRow(st, s) {
+/* the counter that stays at the top while scrolling: each status, girls (Ke) and boys (Me) */
+function attCountText(s) {
+  const c = {}; ATTK.forEach(([k]) => c[k] = { F: 0, M: 0 });
+  studentsOf(UI.acid).forEach(st => { const k = s ? (s.marks[st.id] || 'P') : 'P'; c[k][st.gender === 'F' ? 'F' : 'M']++; });
+  const one = (k, sw, en, cl) => `<span class="${cl || ''}"><b>${sw} ${c[k].F + c[k].M}</b> <small>(Ke ${c[k].F} · Me ${c[k].M})</small></span>`;
+  return one('P', 'Waliopo', 'Present') + one('A', 'Hawapo', 'Absent', 'red') + one('L', 'Wamechelewa', 'Late') + one('E', 'Ruhusa', 'Excused') + (s ? '' : '<small class="mu">bado haijahifadhiwa (not saved yet)</small>');
+}
+function attRow(st, s, no) {
   const v = s ? (s.marks[st.id] || 'P') : 'P';
-  return `<div class="grow"><b>${esc(st.name)}</b></div><div class="ab lab" role="group" aria-label="${esc(st.name)}">${ATTK.map(([k, l]) => `<button class="${v === k ? 'on' + k : ''}" aria-pressed="${v === k}" onclick="setAtt('${st.id}','${k}')"><b>${k}</b><span>${l}</span></button>`).join('')}</div>${v === 'A' && s ? `<button class="btn sm sec" onclick="msgAbsent('${st.id}','${s.date}')">✉ Message parent</button>` : ''}`;
+  no = no || studentsOf(UI.acid).indexOf(st) + 1;
+  return `<div class="grow"><b><span class="mu">${no}.</span> ${esc(st.name)}</b> <small class="mu">${st.gender === 'F' ? 'Ke' : 'Me'}</small></div><div class="ab lab" role="group" aria-label="${esc(st.name)}">${ATTK.map(([k, l]) => `<button class="${v === k ? 'on' + k : ''}" aria-pressed="${v === k}" onclick="setAtt('${st.id}','${k}')"><b>${k}</b><span>${l}</span></button>`).join('')}</div>${v === 'A' && s ? `<button class="btn sm sec" title="Message parent" onclick="msgAbsent('${st.id}','${s.date}')">✉<span class="ml"> Message parent</span></button>` : ''}`;
 }
 const keepScroll = fn => { const y = typeof scrollY === 'number' ? scrollY : 0; fn(); if (typeof scrollTo === 'function') scrollTo(0, y); };
 const ATTK = [['P', 'Present'], ['A', 'Absent'], ['L', 'Late'], ['E', 'Excused']];
@@ -979,9 +1128,9 @@ function attRep() {
   return `<div class="card"><div class="grid3"><label>Class<select onchange="UI.rcid=this.value;render()">${classOpts(UI.rcid)}</select></label>
    <label>From<input type="date" value="${UI.rfrom}" onchange="UI.rfrom=this.value;render()"></label><label>To<input type="date" value="${UI.rto}" onchange="UI.rto=this.value;render()"></label></div>
    <div class="row wrap"><button class="btn pri" onclick="doPrint(repAttendance(UI.rcid,UI.rfrom,UI.rto),true)">🖨️ Print / Save as PDF</button><button class="btn" onclick="exportCSV('#attTbl','attendance')">CSV</button></div>
-   <p class="mu">${n} lesson(s) recorded in this period. Students below 75% are in red.</p></div>
-  <div class="tw" id="attTbl"><table class="tbl"><tr><th>Student</th><th>Attended</th><th>Missed</th><th>Late</th><th>Excused</th><th>%</th></tr>
-  ${studentsOf(UI.rcid).map(st => { const a = attSummary(st.id, UI.rfrom, UI.rto), low = a.pct != null && a.pct < 75; return `<tr class="${low ? 'low' : ''}"><td><a href="#" onclick="go('profile',{sid:'${st.id}'});return false">${esc(st.name)}</a></td><td>${a.attended}</td><td>${a.missed}</td><td>${a.L}</td><td>${a.E}</td><td><b>${a.pct == null ? '-' : a.pct + '%'}</b></td></tr>`; }).join('')}</table></div>`;
+   <p class="mu">${n} lesson(s) recorded in this period. Students below 75% are in red.</p><div class="tw">${attSexHTML(studentsOf(UI.rcid), UI.rfrom, UI.rto, 'tbl')}</div></div>
+  <div class="tw" id="attTbl"><table class="tbl"><tr><th>Student</th><th>Sex</th><th>Attended</th><th>Missed</th><th>Late</th><th>Excused</th><th>%</th></tr>
+  ${studentsOf(UI.rcid).map(st => { const a = attSummary(st.id, UI.rfrom, UI.rto), low = a.pct != null && a.pct < 75; return `<tr class="${low ? 'low' : ''}"><td><a href="#" onclick="go('profile',{sid:'${st.id}'});return false">${esc(st.name)}</a></td><td>${st.gender === 'F' ? 'Ke' : 'Me'}</td><td>${a.attended}</td><td>${a.missed}</td><td>${a.L}</td><td>${a.E}</td><td><b>${a.pct == null ? '-' : a.pct + '%'}</b></td></tr>`; }).join('')}</table></div>`;
 }
 
 /* =====================================================================
@@ -1106,7 +1255,7 @@ async function profileSync(force) {
       if (bits.length) toast('From the school list: ' + bits.join(', '));
     }
   } catch (e) { if (!e.offline && !e.login) console.warn('profile sync', e.message); }
-  finally { PROF.busy = false; }
+  finally { PROF.busy = false; ttSync(force); }
 }
 /* the classes and students of one subject's workspace (DB is that workspace while this runs) */
 async function fillClasses(sid, mine, st, sum) {
@@ -1659,14 +1808,32 @@ function repAnalysis(cid) {
     <div class="two"><div><h4>${T('Wanafunzi 10 bora', 'Top 10 students')}</h4>${topHTML(rows, 10)}</div><div><h4>${T('Wanaohitaji msaada (D na F)', 'Students needing help (D and F)')}</h4>${helpHTML(rows)}</div></div>
     <h4>${T('Ufaulu kwa mada', 'Performance by topic')}</h4>${topicHTML(rows.map(r => r.s.id))}<h4>${T('Ulinganisho wa madarasa', 'Comparison between classes')}</h4>${cmpHTML()}`);
 }
+/* attendance by sex: students, average attendance and how many are below 75% (registers and reports) */
+function attSexHTML(sts, from, to, cls) {
+  const row = (lab, l) => { const a = l.map(st => attSummary(st.id, from, to)).filter(x => x.pct != null), avg = a.length ? rnd(a.reduce((t, x) => t + x.pct, 0) / a.length) : null;
+    return `<tr><td>${lab}</td><td class="c">${l.length}</td><td class="c">${avg == null ? '-' : avg + '%'}</td><td class="c">${a.filter(x => x.pct < 75).length}</td></tr>`; };
+  return `<table class="${cls || 'rt sm'}" style="width:auto;margin-top:6px"><tr><th></th><th class="c">${T('Wanafunzi', 'Students')}</th><th class="c">${T('Wastani wa mahudhurio', 'Average attendance')}</th><th class="c">${T('Chini ya 75%', 'Below 75%')}</th></tr>
+   ${row(T('Wasichana', 'Girls'), sts.filter(s => s.gender === 'F'))}${row(T('Wavulana', 'Boys'), sts.filter(s => s.gender !== 'F'))}${row('<b>' + T('Jumla', 'Total') + '</b>', sts)}</table>`;
+}
 /* 5. Attendance register */
 function repAttendance(cid, from, to) {
   const c = byId(DB.classes, cid), ss = DB.attendance.filter(s => s.classId === cid && s.date >= from && s.date <= to).sort((a, b) => a.date.localeCompare(b.date) || a.period - b.period), grid = ss.length <= 30;
   const sym = { P: '✓', A: '✗', L: T('C', 'L'), E: T('R', 'E') };
   return repWrap(T('REJESTA YA MAHUDHURIO', 'ATTENDANCE REGISTER'), `${classSub(c)}<br>${fmtDate(from)} – ${fmtDate(to)} • ${T('Vipindi', 'Lessons')}: ${ss.length}`,
-    `<table class="rt sm"><tr><th>Na.</th><th>${T('Jina', 'Name')}</th>${grid ? ss.map(s => `<th class="c">${fmtDate(s.date).slice(0, 5)}<br>K${s.period}</th>`).join('') : ''}<th class="c">${T('Alihudhuria', 'Attended')}</th><th class="c">${T('Alikosa', 'Missed')}</th><th class="c">${T('Alichelewa', 'Late')}</th><th class="c">${T('Ruhusa', 'Excused')}</th><th class="c">%</th></tr>
-    ${studentsOf(cid).map((st, i) => { const a = attSummary(st.id, from, to), low = a.pct != null && a.pct < 75; return `<tr><td class="c">${i + 1}</td><td class="${low ? 'lowp' : ''}">${esc(st.name)}</td>${grid ? ss.map(s => `<td class="c">${sym[s.marks[st.id]] || ''}</td>`).join('') : ''}<td class="c">${a.attended}</td><td class="c">${a.missed}</td><td class="c">${a.L}</td><td class="c">${a.E}</td><td class="c ${low ? 'lowp' : ''}">${a.pct == null ? '-' : a.pct + '%'}</td></tr>`; }).join('')}</table>
+    `<table class="rt sm"><tr><th>Na.</th><th>${T('Jina', 'Name')}</th><th class="c">${T('Jinsi', 'Sex')}</th>${grid ? ss.map(s => `<th class="c">${fmtDate(s.date).slice(0, 5)}<br>K${s.period}</th>`).join('') : ''}<th class="c">${T('Alihudhuria', 'Attended')}</th><th class="c">${T('Alikosa', 'Missed')}</th><th class="c">${T('Alichelewa', 'Late')}</th><th class="c">${T('Ruhusa', 'Excused')}</th><th class="c">%</th></tr>
+    ${studentsOf(cid).map((st, i) => { const a = attSummary(st.id, from, to), low = a.pct != null && a.pct < 75; return `<tr><td class="c">${i + 1}</td><td class="${low ? 'lowp' : ''}">${esc(st.name)}</td><td class="c">${st.gender === 'F' ? T('KE', 'F') : T('ME', 'M')}</td>${grid ? ss.map(s => `<td class="c">${sym[s.marks[st.id]] || ''}</td>`).join('') : ''}<td class="c">${a.attended}</td><td class="c">${a.missed}</td><td class="c">${a.L}</td><td class="c">${a.E}</td><td class="c ${low ? 'lowp' : ''}">${a.pct == null ? '-' : a.pct + '%'}</td></tr>`; }).join('')}</table>
+    ${attSexHTML(studentsOf(cid), from, to)}
     <div style="font-size:10.5px">✓ = ${T('yupo', 'present')}, ✗ = ${T('hayupo', 'absent')}, ${sym.L} = ${T('amechelewa', 'late')}, ${sym.E} = ${T('ruhusa', 'excused')}. ${T('Wekundu: chini ya 75%.', 'Red: below 75%.')}</div>`);
+}
+/* lessons on the school timetable against what happened to them (for the coverage report) */
+function ttSummaryHTML(cid, from, to) {
+  if (!ttMine()) return '';
+  const h = ttHistory(from, to).filter(L => !cid || L.c.id === cid); if (!h.length) return '';
+  const cls = [...new Set(h.map(L => L.c))], cnt = (l, st) => l.filter(L => L.state === st).length;
+  const why = l => { const w = {}; l.filter(L => L.state === 'nh' || L.state === 'mk' || L.state === 'madeup').forEach(L => { const k = whyName(L.m.why).split(' (')[0]; w[k] = (w[k] || 0) + 1; }); return Object.entries(w).map(([k, n]) => k + ' ' + n).join(', ') || '-'; };
+  return `<h4>${T('Vipindi kwa ratiba ya shule', 'Lessons on the school timetable')} (${fmtDate(h[0].date)} – ${fmtDate(h[h.length - 1].date)})</h4>
+   <table class="rt"><tr><th>${T('Darasa', 'Class')}</th><th class="c">${T('Vilivyopangwa', 'Planned')}</th><th class="c">${T('Vilivyofundishwa', 'Taught')}</th><th class="c">${T('Vilivyofidiwa', 'Made up')}</th><th class="c">${T('Fidia inasubiri', 'Make-up due')}</th><th class="c">${T('Havikufanyika', 'Not held')}</th><th class="c">${T('Havijarekodiwa', 'Not recorded')}</th><th>${T('Sababu', 'Reasons')}</th></tr>
+   ${cls.map(c => { const l = h.filter(L => L.c === c); return `<tr><td>${esc(classLabel(c))}</td><td class="c">${l.length}</td><td class="c">${cnt(l, 'done')}</td><td class="c">${cnt(l, 'madeup')}</td><td class="c">${cnt(l, 'mk')}</td><td class="c">${cnt(l, 'nh')}</td><td class="c ${cnt(l, 'open') ? 'lowp' : ''}">${cnt(l, 'open')}</td><td>${esc(why(l))}</td></tr>`; }).join('')}</table>`;
 }
 /* 6. Topic coverage + lesson log */
 function repCoverage(cid, from, to) {
@@ -1676,6 +1843,7 @@ function repCoverage(cid, from, to) {
     cls.map(c => { const cov = DB.coverage[c.id] || {}, v = coverageOf(c.id); return `<h4>${esc(classLabel(c))}: ${T('mada zilizokamilika', 'topics completed')} ${v.done}/${v.total} (${v.pct}%)${v.due != null ? ' — ' + T('zilizopangwa hadi sasa', 'planned by now') + ' ' + v.dueDone + '/' + v.due + (v.behind ? ' — ' + T('NYUMA YA RATIBA', 'BEHIND SCHEDULE') : '') : ''}</h4>
       <table class="rt"><tr><th>Na.</th><th>${T('Mada', 'Topic')}</th><th class="c">${T('Wiki iliyopangwa', 'Planned week')}</th><th>${T('Hali', 'Status')}</th><th>${T('Tarehe ya kukamilika', 'Date completed')}</th></tr>
       ${formTopics(c.form).map((t, i) => { const x = cov[t.id] || { status: 'N' }; return `<tr><td class="c">${i + 1}</td><td>${esc(t.title)}</td><td class="c">${t.week || '-'}</td><td>${stl[x.status]}</td><td>${fmtDate(x.date) || '-'}</td></tr>`; }).join('') || '<tr><td colspan="5">-</td></tr>'}</table>`; }).join('') +
+    ttSummaryHTML(cid, from, to) +
     `<h4>${T('Kumbukumbu za vipindi', 'Lesson log')} (${fmtDate(from)} – ${fmtDate(to)})</h4><table class="rt"><tr><th>${T('Tarehe', 'Date')}</th><th>${T('Darasa', 'Class')}</th><th class="c">${T('Kipindi', 'Period')}</th><th>${T('Mada / Mada ndogo', 'Topic / Sub-topic')}</th><th>${T('Kilichofundishwa', 'What was taught')}</th><th>${T('Kazi ya nyumbani', 'Homework')}</th><th>${T('Maelezo', 'Notes')}</th></tr>
     ${lessons.map(l => `<tr><td>${fmtDate(l.date)}</td><td>${esc(classLabel(byId(DB.classes, l.classId)))}</td><td class="c">${l.period}</td><td>${esc((byId(DB.topics, l.topicId) || {}).title || '-')}${l.sub ? ' / ' + esc(l.sub) : ''}</td><td>${esc(l.taught)}</td><td>${esc(l.homework)}</td><td>${esc(l.notes)}</td></tr>`).join('') || '<tr><td colspan="7">-</td></tr>'}</table>
     <div class="sig">${sigLine(T('Sahihi ya Mwalimu', "Teacher's signature"))}${sigLine(T('Mkuu wa Idara', 'Head of Department') + (DB.settings.hod ? ' (' + esc(DB.settings.hod) + ')' : ''))}</div>`);
@@ -1811,10 +1979,13 @@ function setS(k, v) { DB.settings[k] = k === 'year' ? (+v || v) : v; save(); ren
 VIEWS.settings = function () {
   const s = DB.settings, f = (k, l, t) => `<label>${l}<input type="${t || 'text'}" value="${esc(s[k])}" onchange="setS('${k}',this.value)"></label>`;
   UI.te = byId(s.templates, UI.te) ? UI.te : s.templates[0].id; const tp = byId(s.templates, UI.te), wsum = s.categories.reduce((a, c) => a + (+c.weight || 0), 0), ba = backupAge();
-  $('#main').innerHTML = `<h2>Settings</h2>${accountCard()}${securityCard()}
-  <div class="card"><h3>Teacher &amp; school</h3><div class="grid2">${f('teacher', 'Teacher name')}${f('phone', 'Teacher phone', 'tel')}${f('school', 'School name')}${f('motto', 'School motto')}${f('address', 'Address')}${f('pobox', 'P.O. Box')}${f('hod', 'Head of department')}
-   <label>School logo (shown on printouts)<input type="file" accept="image/*" onchange="logoUp(this)"></label></div>${s.logo ? `<div class="row"><img src="${s.logo}" style="height:56px"><button class="btn sm dan" onclick="setS('logo','')">Remove logo</button></div>` : ''}</div>
-  ${DB.settings.auto && DB.settings.auto.teacher ? `<div class="card" style="background:var(--pl)"><b>🏫 From your Innovista Shule profile</b><p class="mu" style="margin:4px 0 0">Your name, phone, school and subject are filled from the profile you completed in Innovista Shule (Wasifu wangu). Change them there and STS follows.</p></div>` : ''}
+  const linked = !!(DB.settings.auto && DB.settings.auto.teacher);
+  const tsBody = `<div class="grid2">${f('teacher', 'Teacher name')}${f('phone', 'Teacher phone', 'tel')}${f('school', 'School name')}${f('motto', 'School motto')}${f('address', 'Address')}${f('pobox', 'P.O. Box')}${f('hod', 'Head of department')}
+   <label>School logo (shown on printouts)<input type="file" accept="image/*" onchange="logoUp(this)"></label></div>${s.logo ? `<div class="row"><img src="${s.logo}" style="height:56px"><button class="btn sm dan" onclick="setS('logo','')">Remove logo</button></div>` : ''}`;
+  $('#main').innerHTML = `<h2>Settings</h2>${accountCard()}
+  ${linked ? `<div class="card" style="background:var(--pl)"><b>🏫 From your Innovista Shule profile</b><p class="mu" style="margin:4px 0 0">Your name (<b>${esc(s.teacher)}</b>), phone, school and subject are filled from the profile you completed in Innovista Shule (Wasifu wangu). Change them there and STS follows.</p>
+   <details style="margin-top:8px"><summary><b>Taarifa za printi (Printout details: motto, address, logo, head of department)</b></summary>${tsBody}</details></div>`
+   : `<div class="card"><h3>Teacher &amp; school</h3>${tsBody}</div>`}
   <div class="card"><h3>Subject &amp; term</h3><div class="grid2">${f('subjectEn', 'Subject name (English)')}${f('subjectSw', 'Subject name (Kiswahili)')}
    <label>Term<select onchange="setS('term',this.value)"><option value="I" ${s.term === 'I' ? 'selected' : ''}>Muhula I</option><option value="II" ${s.term === 'II' ? 'selected' : ''}>Muhula II</option></select></label>${f('year', 'Year', 'number')}${f('termStart', 'Term start date (week 1)', 'date')}
    <label>Language of printouts and parent messages<select onchange="setS('lang',this.value)"><option value="sw" ${s.lang === 'sw' ? 'selected' : ''}>Kiswahili</option><option value="en" ${s.lang === 'en' ? 'selected' : ''}>English</option></select></label></div></div>
@@ -1826,10 +1997,11 @@ VIEWS.settings = function () {
    <label>Kiswahili<textarea onchange="byId(DB.settings.templates,UI.te).sw=this.value;save()">${esc(tp.sw)}</textarea></label><label>English<textarea onchange="byId(DB.settings.templates,UI.te).en=this.value;save()">${esc(tp.en)}</textarea></label>
    <p class="mu">Placeholders: {jina_mwanafunzi} {jina_mzazi} {kidato} {somo} {alama} {gredi} {nafasi} {jumla} {mahudhurio} {tarehe} {mwalimu} {shule} {tathmini} {ujumbe}</p>
    <button class="btn sm" onclick="if(confirm('Reset ALL templates to the original text?')){DB.settings.templates=DEF_TEMPLATES();save();render()}">Reset templates</button></div>
-  <div class="card"><h3>Data safety</h3><p class="mu">${SESS ? 'Your data is saved in your online account and on this device. A backup file is still a good extra copy.' : 'Everything is stored in this browser on this device.'} Back up often and keep the file somewhere safe (e.g. send it to yourself on WhatsApp or email). Last backup: <b>${ba == null ? 'never' : ba === 0 ? 'today' : ba + ' day(s) ago'}</b></p><p class="mu">🔐 The backup file is <b>not</b> protected by your PIN — keep it private.</p>
+  ${securityCard()}
+  <div class="card">${SESS ? '<details><summary><h3 style="display:inline">Data safety &amp; backups</h3> <span class="mu">— everything is saved online already</span></summary>' : '<h3>Data safety</h3>'}<p class="mu">${SESS ? 'Your data is saved in your online account and on this device. A backup file is still a good extra copy.' : 'Everything is stored in this browser on this device.'} Back up often and keep the file somewhere safe (e.g. send it to yourself on WhatsApp or email). Last backup: <b>${ba == null ? 'never' : ba === 0 ? 'today' : ba + ' day(s) ago'}</b></p><p class="mu">🔐 The backup file is <b>not</b> protected by your PIN — keep it private.</p>
    <div class="short"><button class="btn pri" onclick="exportBackup()">💾 Export backup</button><label class="btn sec" style="margin:0">📂 Import backup<input type="file" accept=".json,application/json" class="hid" onchange="importBackup(this)"></label>
    <button class="btn acc" onclick="newTerm()">🗓️ Start new term</button><button class="btn" onclick="loadDemo()">Load demo data</button><button class="btn dan" onclick="clearAll()">Clear all data</button></div>
-   ${DB.archives.length ? `<h4>Archived terms</h4>${DB.archives.map((a, i) => `<div class="li"><div class="grow"><b>Muhula ${a.term} ${a.year}</b> <small>archived ${fmtDate(a.date)} • ${a.data.assessments.length} assessments, ${a.data.attendance.length} registers</small></div><button class="btn sm sec" onclick="download('archive-${a.term}-${a.year}.json',JSON.stringify(DB.archives[${i}]),'application/json')">Download</button><button class="btn sm dan" onclick="if(confirm('Delete this archive for good?')){DB.archives.splice(${i},1);save();render()}">✕</button></div>`).join('')}` : ''}</div>
+   ${DB.archives.length ? `<h4>Archived terms</h4>${DB.archives.map((a, i) => `<div class="li"><div class="grow"><b>Muhula ${a.term} ${a.year}</b> <small>archived ${fmtDate(a.date)} • ${a.data.assessments.length} assessments, ${a.data.attendance.length} registers</small></div><button class="btn sm sec" onclick="download('archive-${a.term}-${a.year}.json',JSON.stringify(DB.archives[${i}]),'application/json')">Download</button><button class="btn sm dan" onclick="if(confirm('Delete this archive for good?')){DB.archives.splice(${i},1);save();render()}">✕</button></div>`).join('')}` : ''}${SESS ? '</details>' : ''}</div>
   <div class="card"><h3>About</h3><p class="mu">Subject Teacher System v${APP_VERSION}${BUILD ? ' (build ' + BUILD + ')' : ''} • ${CAP ? 'Android app' : 'web app'} • works offline • ${SESS ? 'saved to your private online account' : 'your data stays on this device'}${location.protocol.indexOf('http') === 0 || CAP ? '' : ' • opened as a file (install from the web address for the full app)'}.</p>
    <div class="ip"><div style="opacity:.8;font-size:13px">Made by</div><div class="row" style="gap:12px;align-items:center;margin:0"><span class="ipmark">IP</span><span class="wm">${BRAND.name}</span></div>
    <p>Innovista Prime builds digital systems for teachers and schools, and provides notes, schemes of work and lesson plans.</p>

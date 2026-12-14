@@ -276,6 +276,48 @@
     const back = migrate(JSON.parse(JSON.stringify(DB)));
     ok(back.others.sCHE.settings.categories && back.others.sCHE.classes.length === 2, 'loading the saved data restores every subject');
   }
+  // 8. the school timetable drives today's lessons, opens attendance on the lesson that is on now, and lists missed lessons
+  {
+    const keepDB = DB, keepInfo = PROF.info, td = today(), dow = new Date(td + 'T12:00:00').getDay();
+    const wd = n => { let d = td; for (let i = 0; i < 20; i++) { d = addDays(d, -1); if (new Date(d + 'T12:00:00').getDay() === n) return d; } };
+    const lastMon = wd(1), lastTue = wd(2);
+    const n = new Date(), hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), now = n.getHours() * 60 + n.getMinutes();
+    const days = {}; [0, 1, 2, 3, 4, 5, 6].forEach(d => days[d] = [{ id: 'p1', start: '08:00', end: '08:40', kind: 'lesson' }, { id: 'p2', start: '08:40', end: '09:20', kind: 'lesson' }, { id: 'b1', start: '10:40', end: '11:10', kind: 'break' },
+      { id: 'p5', start: hhmm(Math.max(0, now - 5)), end: hhmm(Math.min(1439, now + 35)), kind: 'lesson' }]);
+    const cells = { 'z2a|1|p1': { s: 'sBIO', span: 2 }, 'z2a|2|p1': { s: 'sBIO' }, 'z2b|2|p2': { s: 'sBIO' }, 'z2b|1|p1': { s: 'sCHE' } };
+    cells['z2a|' + dow + '|p5'] = { s: 'sBIO' };
+    S.handle = (m, url, h, b) => url.includes('/rest/v1/school_timetables') ? { status: 200, body: JSON.stringify([{ id: 'tt1', name: 'RATIBA', structure: { days }, cells, created_at: addDays(td, -30) + 'T00:00:00Z', updated_at: 'x' }]) } : origHandle(m, url, h, b);
+    DB = blankDB(); Object.assign(DB.settings, { subjectId: 'sBIO', subjectEn: 'Biology', termStart: addDays(td, -20) });
+    DB.classes = [{ id: 'k2a', name: 'Form 2A', form: 2, days: [], regStream: 'z2a' }, { id: 'k2b', name: 'Form 2B', form: 2, days: [], regStream: 'z2b' }];
+    DB.students = [{ id: 'g1', name: 'Amina', gender: 'F', classId: 'k2a', notes: [] }, { id: 'g2', name: 'Baraka', gender: 'M', classId: 'k2a', notes: [] }, { id: 'g3', name: 'Chausiku', gender: 'F', classId: 'k2a', notes: [] }];
+    PROF.info = { sid: 'sch1', admin: false, school: 'K', streams: [] }; await until(() => !STT.busy); STT.at = 0; await ttSync(true);
+    ok(STT.t && STT.t.id === 'tt1' && JSON.parse(localStorage.getItem('sts_tt_v1')).id === 'tt1', 'published timetable read and kept for offline use');
+    const mon = ttLessonsOn(lastMon).filter(L => L.slot !== 'p5');
+    ok(mon.length === 1 && mon[0].c.id === 'k2a' && mon[0].pers.join() === '1,2' && mon[0].start === '08:00' && mon[0].end === '09:20', 'a double lesson covers periods 1–2; other subjects are left out');
+    ok(ttLessonsOn(lastTue).filter(L => L.slot !== 'p5').map(L => L.c.name).join() === 'Form 2A,Form 2B', 'each stream I teach on that day');
+    const cur = currentLesson(); ok(cur && cur.c.id === 'k2a' && cur.per === 5, 'the lesson on now is found');
+    UI.acid = 'k2b'; go('att'); ok(UI.acid === 'k2a' && UI.adate === td && +UI.aper === 5 && document.querySelector('#main').innerHTML.includes('Ratiba ya leo'), 'Attendance opens on the lesson that is on now');
+    ok(/Waliopo 3<\/b> <small>\(Ke 2 · Me 1\)/.test(attCountText(attSession(false))), 'counter shows girls and boys');
+    setAtt('g1', 'A'); ok(/Hawapo 1<\/b> <small>\(Ke 1 · Me 0\)/.test(attCountText(attSession(false))), 'counter updates by sex');
+    go('dash'); let h = document.querySelector('#main').innerHTML;
+    ok(h.includes("Today's lessons") && h.includes('Sasa (Now)') && h.includes('Ke 2 · Me 1') && !h.includes('Backup Now'), 'dashboard: real lessons of today, now marker, girls/boys, no backup button when online');
+    const open1 = missedOpen().length; ok(open1 >= 3 && h.includes('Missed lessons'), 'lessons on the timetable with no record are listed as missed');
+    DB.attendance.push({ id: 'r1', classId: 'k2a', date: lastMon, period: 2, marks: {} });
+    ok(missedOpen().length === open1 - 1, 'a register in period 2 covers the double lesson');
+    const tue = ttHistory().find(L => L.date === lastTue && L.c.id === 'k2b');
+    globalThis.confirm = () => true; missedForm(tue.key); document.querySelector('#f_ms').value = 'nh'; document.querySelector('#f_mw').value = 'exam'; document.querySelector('#mok').onclick();
+    ok(DB.missed[tue.key].st === 'nh' && missedOpen().length === open1 - 2, 'not held (exam) leaves the missed list');
+    const a2 = ttHistory().find(L => L.date === lastTue && L.c.id === 'k2a');
+    missedForm(a2.key); document.querySelector('#f_ms').value = 'mk'; document.querySelector('#f_md').value = td; document.querySelector('#f_mt').value = '15:00'; document.querySelector('#mok').onclick();
+    ok(DB.missed[a2.key].mk === td && ttLessonsOn(td).some(L => L.makeup === a2.key && L.start === '15:00'), 'a make-up shows among today\'s lessons');
+    const rp = repCoverage('', addDays(td, -20), td);
+    ok(rp.includes('Lessons on the school timetable') || rp.includes('Vipindi kwa ratiba ya shule'), 'coverage report counts timetable lessons');
+    ok(/Mtihani 1/.test(rp), 'coverage report gives the reasons');
+    const ra = repAttendance('k2a', addDays(td, -20), td); ok(/Wasichana|Girls/.test(ra) && /Wavulana|Boys/.test(ra), 'attendance register has girls and boys');
+    DB.offDays = { [lastMon]: { why: 'holiday' } }; ok(!ttLessonsOn(lastMon).length, 'a day without lessons has none');
+    go('settings'); h = document.querySelector('#main').innerHTML; ok(h.includes('Data safety &amp; backups') && h.indexOf('Subject &amp; term') < h.indexOf('Data safety'), 'online: backups tucked away at the end of Settings');
+    DB = keepDB; PROF.info = keepInfo;
+  }
   S.handle = origHandle;
   // 5. sign out signs out of every app on the Hub and returns to the Hub
   localStorage.setItem('srs-session-v1', '{"x":1}'); META.dirty = false; saveMeta();
