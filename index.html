@@ -500,7 +500,7 @@ function navToggle(on) {
 }
 try { if (localStorage.getItem('sts-navhide') === '1') document.body.classList.add('nav-hide'); } catch (e) {}
 function go(view, params) {
-  navToggle(false);
+  navToggle(false); if (view !== 'marks') UI.exOpened = null;
   if (view === 'att' && !(params && params.acid)) { const L = currentLesson(); if (L) Object.assign(UI, { at: 'take', acid: L.c.id, adate: L.date, aper: L.per }); }
   Object.assign(UI, params || {}); UI.view = view; render(); try { window.scrollTo(0, 0); } catch (e) {} }
 function render() {
@@ -1142,13 +1142,14 @@ function topicOpts(sel) {
 VIEWS.assess = function () {
   if (!DB.classes.length) { $('#main').innerHTML = '<h2>Assessments</h2>' + needClass(); return; }
   const cf = UI.af || '', l = DB.assessments.filter(a => !cf || a.classIds.includes(cf)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  $('#main').innerHTML = `<h2>Assessments</h2><div class="row wrap"><button class="btn pri" onclick="assessForm()">+ New assessment</button>${UI.isOwner ? '<button class="btn acc" onclick="pullFromResults()">Vuta kutoka Matokeo (Pull from Results)</button>' : ''}<select style="max-width:200px;margin:0" onchange="UI.af=this.value;render()">${classOpts(cf, 'All classes')}</select></div>` +
+  $('#main').innerHTML = `<h2>Assessments</h2><div class="row wrap"><button class="btn pri" onclick="assessForm()">+ New assessment</button>${UI.isOwner ? '<button class="btn acc" onclick="pullFromResults()">Vuta kutoka Matokeo (Pull from Results)</button>' : ''}<select style="max-width:200px;margin:0" onchange="UI.af=this.value;render()">${classOpts(cf, 'All classes')}</select></div><div id="exCard"></div>` +
     (l.map(a => {
       const sts = DB.students.filter(s => a.classIds.includes(s.classId)), done = sts.filter(s => markOf(a, s.id).st !== 'ABS').length;
-      return `<div class="card"><b>${esc(a.title)}</b> <span class="mu">/${a.max}${a.questions && a.questions.length ? ' • ' + a.questions.length + ' questions' : ''}</span><br><small class="mu">${esc(catName(a.catId))} • ${fmtDate(a.date)} • ${a.classIds.map(i => esc((byId(DB.classes, i) || {}).name || '')).join(', ')} • marks entered: ${done}/${sts.length}</small>
+      return `<div class="card"><b>${esc(a.title)}</b>${a.exam ? ' <small title="Linked to a school exam">🏫 mtihani wa shule</small>' : ''} <span class="mu">/${a.max}${a.questions && a.questions.length ? ' • ' + a.questions.length + ' questions' : ''}</span><br><small class="mu">${esc(catName(a.catId))} • ${fmtDate(a.date)} • ${a.classIds.map(i => esc((byId(DB.classes, i) || {}).name || '')).join(', ')} • marks entered: ${done}/${sts.length}</small>
       ${(a.topicIds || []).length ? `<br><small class="mu">Topics: ${a.topicIds.map(t => esc((byId(DB.topics, t) || {}).title || '')).filter(Boolean).join(', ')}</small>` : ''}
       <div class="row wrap"><button class="btn sm pri" onclick="go('marks',{aid:'${a.id}'})">✏️ Enter marks</button><button class="btn sm sec" onclick="go('results',{rt:'ass',raid:'${a.id}'})">📊 Results</button><button class="btn sm" onclick="assessForm('${a.id}')">Edit</button><button class="btn sm dan" onclick="assessDel('${a.id}')">Delete</button></div></div>`;
     }).join('') || '<p class="mu">No assessments yet.</p>');
+  examCard();
 };
 function assessForm(id) {
   const a = id ? byId(DB.assessments, id) : { title: '', catId: DB.settings.categories[0].id, classIds: UI.af ? [UI.af] : [], date: today(), topicIds: [], max: 100, questions: [] };
@@ -1255,7 +1256,7 @@ async function profileSync(force) {
       if (bits.length) toast('From the school list: ' + bits.join(', '));
     }
   } catch (e) { if (!e.offline && !e.login) console.warn('profile sync', e.message); }
-  finally { PROF.busy = false; ttSync(force); }
+  finally { PROF.busy = false; ttSync(force); if (PROF.info) examSyncAll(); }
 }
 /* the classes and students of one subject's workspace (DB is that workspace while this runs) */
 async function fillClasses(sid, mine, st, sum) {
@@ -1461,10 +1462,96 @@ async function marksFile(inp) {
           if (arr.every(x => x === '')) { delete a.qm[p.s.id]; delete a.marks[p.s.id]; } else { a.qm[p.s.id] = arr; a.marks[p.s.id] = arr.reduce((t, x) => t + (+x || 0), 0); } }
         else if (p.v === 'ABS') delete a.marks[p.s.id]; else a.marks[p.s.id] = p.v;
       });
-      save(); render(); toast(plan.length + ' mark(s) uploaded');
+      save(); render(); toast(plan.length + ' mark(s) uploaded'); examLater(a);
     }, 'Upload');
 }
 
+/* ---------- School exams (Innovista Shule "Ingiza alama"): one set of marks for both ----------
+   An STS assessment can be linked to a school exam. Its marks then go to the school exam and marks entered
+   in Innovista Shule come back here, so a mark is typed once. Linking is by the student's place on the school
+   list (regId). A three-way merge against the last synced copy (a.exam.base) decides which side changed:
+   the side that changed wins; if both changed, this device wins while the exam is open, the school once closed.
+   Blank here (ABS) = no mark or absent there; NS here (0) = 0 there. */
+const EXS = { list: null, at: 0, busy: new Set(), timer: {} };
+const r2 = v => Math.round(v * 100) / 100;
+async function examList(force) {
+  if (!SESS || !PROF.info || !DB.settings.subjectId) return [];
+  if (!force && EXS.list && Date.now() - EXS.at < 5 * 60e3) return EXS.list;
+  const r = await api('/rest/v1/school_exams?select=id,title,form,term,year,max_mark,subject_ids,status&school_id=eq.' + PROF.info.sid + '&order=created_at.desc') || [];
+  const forms = new Set(DB.classes.filter(c => c.regStream || c.regForm).map(c => +c.form));
+  EXS.list = r.filter(e => (e.subject_ids || []).includes(DB.settings.subjectId) && forms.has(+e.form)); EXS.at = Date.now();
+  return EXS.list;
+}
+async function examSync(a, quiet) {
+  if (!a || !a.exam || !SESS || !PROF.info || navigator.onLine === false) return null;
+  if (EXS.busy.has(a.id)) { EXS.again = EXS.again || new Set(); EXS.again.add(a.id); return null; }
+  EXS.busy.add(a.id); const subj = DB.settings.subjectId, X = a.exam;
+  try {
+    const ex = await api('/rest/v1/school_exams?select=id,title,max_mark,status&id=eq.' + X.id);
+    if (!ex || !ex.length) { if (!quiet) toast('Mtihani huu haupo tena shuleni (This school exam no longer exists)'); X.gone = true; save(); return null; }
+    X.max = +ex[0].max_mark || 100; X.status = ex[0].status; X.title = ex[0].title; delete X.gone;
+    const rows = await api('/rest/v1/school_exam_marks?select=student_id,mark,absent&exam_id=eq.' + X.id + '&subject_id=eq.' + subj) || [];
+    const srv = {}; rows.forEach(r => { srv[r.student_id] = r.absent || r.mark == null ? null : +r.mark; });
+    const toSrv = v => v === 'NS' ? 0 : v == null || v === '' ? null : r2(+v * X.max / a.max);
+    const toLoc = v => v == null ? null : r2(+v * a.max / X.max);
+    const base = X.base || {}, open = X.status === 'open', nb = {}, ups = [], dels = [];
+    let pulled = 0, pushed = 0, unlinked = 0;
+    DB.students.filter(s => a.classIds.includes(s.classId) && !s.left).forEach(s => {
+      if (!s.regId) { unlinked++; return; }
+      const id = s.regId, b = base[id] == null ? null : base[id], sv = srv[id] == null ? null : srv[id], lv = toSrv(a.marks[s.id]);
+      const take = () => { if (lv !== sv) { if (sv == null) delete a.marks[s.id]; else a.marks[s.id] = toLoc(sv); if (a.qm) delete a.qm[s.id]; pulled++; } nb[id] = sv; };
+      if (sv === b) { if (lv !== b && open) { if (lv == null) dels.push(id); else ups.push({ exam_id: X.id, student_id: id, subject_id: subj, mark: lv, absent: false }); pushed++; nb[id] = lv; } else if (lv !== b) take(); else nb[id] = b; }
+      else if (lv === b || lv === sv || !open) take();
+      else { if (lv == null) dels.push(id); else ups.push({ exam_id: X.id, student_id: id, subject_id: subj, mark: lv, absent: false }); pushed++; nb[id] = lv; }
+    });
+    if (ups.length) await api('/rest/v1/school_exam_marks?on_conflict=exam_id,student_id,subject_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: ups });
+    for (let i = 0; i < dels.length; i += 100) await api('/rest/v1/school_exam_marks?exam_id=eq.' + X.id + '&subject_id=eq.' + subj + '&student_id=in.(' + dels.slice(i, i + 100).join(',') + ')', { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    X.base = nb; X.at = Date.now(); X.unlinked = unlinked; save();
+    if (UI.view === 'marks' && UI.aid === a.id && pulled) render();
+    if (!quiet && (pulled || pushed)) toast(`Mtihani wa shule: ${pushed} zimetumwa, ${pulled} zimepokelewa (School exam: ${pushed} sent, ${pulled} received)`);
+    return { pulled, pushed, unlinked };
+  } catch (e) {
+    if (!e.offline && !e.login && !quiet) toast('Alama hazikutumwa shuleni (Marks not sent to the school): ' + (e.message || e));
+    return null;
+  } finally { EXS.busy.delete(a.id); if (EXS.again && EXS.again.delete(a.id)) examLater(a); }
+}
+/* after typing: send to the school a moment later */
+function examLater(a) { if (!a || !a.exam) return; clearTimeout(EXS.timer[a.id]); EXS.timer[a.id] = setTimeout(() => examSync(a, true).then(r => { if (UI.view === 'marks' && UI.aid === a.id) examBarRefresh(a); }), 1500); }
+async function examSyncAll() { for (const a of DB.assessments.filter(x => x.exam && !x.exam.gone)) await examSync(a, true); }
+function examBar(a) {
+  const X = a.exam; if (!X) return '';
+  const t = X.at ? new Date(X.at) : null, hm = t ? String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') : '';
+  return `<div class="savebar ${X.gone || X.status === 'closed' ? 'warn' : 'ok'}" style="position:static"><span class="grow">🏫 <b>${esc(X.title || '')}</b> (/${X.max} shuleni) • ${X.gone ? 'umefutwa shuleni (deleted at school)' : X.status === 'closed' ? 'umefungwa: alama za shule zinabaki (closed)' : 'alama zinaingia shuleni zenyewe (go to the school exam)'}${hm ? ' • ✓ ' + hm : ''}${X.unlinked ? `<br><small class="red">${X.unlinked} hawako kwenye orodha ya shule: hazitumwi (not on the school list: not sent)</small>` : ''}</span>
+   <button class="btn sm sec" onclick="examSync(byId(DB.assessments,'${a.id}')).then(()=>examBarRefresh(byId(DB.assessments,'${a.id}')))">⟳ Sync</button>
+   <button class="btn sm" onclick="if(confirm('Ondoa muunganiko na mtihani wa shule? Alama zinabaki pande zote mbili. (Unlink? Marks stay on both sides.)')){delete byId(DB.assessments,'${a.id}').exam;save();render()}">Ondoa (Unlink)</button></div>`;
+}
+function examBarRefresh(a) { const b = $('#exBar'); if (b && a) b.innerHTML = examBar(a); }
+/* the list of school exams on the Assessments page: link one to a new or an existing assessment */
+async function examCard() {
+  const box = $('#exCard'); if (!box) return;
+  let l; try { l = await examList(); } catch (e) { return; }
+  if (!$('#exCard') || !l.length) return;
+  $('#exCard').innerHTML = `<div class="card"><h3>🏫 Mitihani ya shule (School exams)</h3><p class="mu">Unganisha mtihani na tathmini yako: alama utaziingiza mara moja tu, hapa au kwenye Innovista Shule. (Link an exam to an assessment: marks are entered once, here or in Innovista Shule.)</p>
+   ${l.map(e => { const a = DB.assessments.find(x => x.exam && x.exam.id === e.id);
+     return `<div class="li"><div class="grow"><b>${esc(e.title)}</b> <small>Kidato ${e.form} • ${esc(e.term || '')} ${e.year || ''} • /${e.max_mark} • ${e.status === 'open' ? 'wazi (open)' : 'umefungwa (closed)'}</small>${a ? `<br><small>✓ Imeunganishwa na (linked to) <b>${esc(a.title)}</b></small>` : ''}</div>
+       ${a ? `<button class="btn sm sec" onclick="go('marks',{aid:'${a.id}'})">Alama (Marks)</button>` : `<button class="btn sm pri" onclick="examLinkForm('${e.id}')">Unganisha (Link)</button>`}</div>`; }).join('')}</div>`;
+}
+function examLinkForm(eid) {
+  const e = (EXS.list || []).find(x => x.id === eid); if (!e) return;
+  const cls = DB.classes.filter(c => +c.form === +e.form && (c.regStream || c.regForm));
+  const same = DB.assessments.filter(a => !a.exam && a.classIds.some(i => cls.some(c => c.id === i)));
+  const cat = DB.settings.categories.find(c => /terminal|annual|final|muhula|mwaka/i.test(c.name + ' ' + (c.sw || '')) && /terminal|annual|final|muhula|mwaka/i.test(e.title)) || DB.settings.categories.find(c => /mid/i.test(c.name) && /mid|nusu/i.test(e.title)) || DB.settings.categories[DB.settings.categories.length - 1];
+  modal('Unganisha mtihani wa shule (Link a school exam)', `<p style="margin-top:0"><b>${esc(e.title)}</b> • Kidato ${e.form} • alama kati ya (out of) ${e.max_mark}</p>
+   <label>Tathmini (Assessment)<select id="f_xa"><option value="">+ Tathmini mpya (New assessment)</option>${same.map(a => `<option value="${a.id}">${esc(a.title)} (${fmtDate(a.date)}, /${a.max})</option>`).join('')}</select></label>
+   <label>Aina (Category, for a new one)<select id="f_xk">${DB.settings.categories.map(c => `<option value="${c.id}" ${c === cat ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+   <p class="mu">Madarasa (Classes): ${cls.map(c => esc(c.name)).join(', ')}. Alama zilizopo pande zote mbili zitaunganishwa; zikitofautiana, za hapa zinatumwa. (Marks already on either side are combined; where they differ, this device's are sent.)</p>`, () => {
+    const aid = val('f_xa'); let a;
+    if (aid) { a = byId(DB.assessments, aid); cls.forEach(c => { if (!a.classIds.includes(c.id)) a.classIds.push(c.id); }); }
+    else { a = { id: uid(), title: e.title, catId: val('f_xk'), classIds: cls.map(c => c.id), date: today(), topicIds: [], max: +e.max_mark || 100, questions: [], marks: {}, qm: {} }; DB.assessments.push(a); }
+    a.exam = { id: e.id, title: e.title, max: +e.max_mark || 100, status: e.status, base: {} };
+    save(); go('marks', { aid: a.id }); examSync(a).then(() => examBarRefresh(a));
+  }, 'Unganisha (Link)');
+}
 /* ---------- Pull from School Results (the system owner's own account only) ----------
    School Results publishes each exam's final marks (its own rules, incl. CA) for its owner; this brings one
    exam's subject into an STS assessment for one class, matching students by name. Pulling again updates it. */
@@ -1515,9 +1602,11 @@ VIEWS.marks = function () {
   $('#main').innerHTML = `<div class="row"><button class="btn sm" onclick="go('assess')">‹ Back</button><button class="btn sm sec" onclick="go('results',{rt:'ass',raid:'${a.id}'})">📊 Results</button></div>
   <h2>${esc(a.title)} <span class="mu">out of ${a.max}</span></h2>
   <div class="row wrap"><label class="btn sm sec" style="margin:0;cursor:pointer">⬆ Upload marks (Excel/CSV)<input type="file" accept=".xlsx,.csv,text/csv" style="display:none" onchange="marksFile(this)"></label><button class="btn sm" onclick="marksTemplate()">⬇ Template</button></div>
+  ${a.exam ? `<div id="exBar">${examBar(a)}</div>` : ''}
   ${cls.length > 1 ? `<div class="tabs">${cls.map(c => `<button class="${c.id === UI.mc ? 'on' : ''}" onclick="UI.mc='${c.id}';render()">${esc(c.name)}</button>`).join('')}</div>` : ''}
   <p class="mu">Type the mark and press Next/Enter. Leave blank = <b>ABS</b> (absent, not counted). Tap <b>NS</b> = not submitted (counts as 0). Saved automatically.</p>
   ${sts.map((s, i) => `<div class="li mrow" id="mr_${s.id}" data-i="${i}">${markRow(a, s, i)}</div>`).join('') || '<p class="mu">No students in this class.</p>'}`;
+  if (a.exam && UI.exOpened !== a.id) { UI.exOpened = a.id; examSync(a, true).then(() => examBarRefresh(a)); }
 };
 function mpText(a, sid) { const m = markOf(a, sid); return m.st === 'ABS' ? '<span class="mu">ABS</span>' : m.st === 'NS' ? '<span class="red">NS 0%</span>' : `${a.questions && a.questions.length ? fmtNum(m.raw) + '/' + a.max + ' = ' : ''}${rnd(m.pct)}% ${gb(gradeOf(m.pct))}`; }
 function markRow(a, s, i) {
@@ -1530,7 +1619,7 @@ function setMark(sid, el) {
   const a = byId(DB.assessments, UI.aid), v = el.value.trim();
   if (v === '') delete a.marks[sid];
   else { const n = +v; if (isNaN(n) || n < 0 || n > a.max) { el.classList.add('bad'); toast('Mark must be between 0 and ' + a.max); return; } a.marks[sid] = n; }
-  el.classList.remove('bad'); save(); $('#mp_' + sid).innerHTML = mpText(a, sid);
+  el.classList.remove('bad'); save(); $('#mp_' + sid).innerHTML = mpText(a, sid); examLater(a);
 }
 function setQ(sid, j, el) {
   const a = byId(DB.assessments, UI.aid), v = el.value.trim(), qq = a.questions[j]; a.qm = a.qm || {};
@@ -1538,12 +1627,12 @@ function setQ(sid, j, el) {
   if (v === '') arr[j] = ''; else { const n = +v; if (isNaN(n) || n < 0 || n > qq.max) { el.classList.add('bad'); toast(qq.label + ' must be between 0 and ' + qq.max); return; } arr[j] = n; }
   el.classList.remove('bad');
   if (arr.every(x => x === '' || x == null)) { delete a.qm[sid]; delete a.marks[sid]; } else { a.qm[sid] = arr; a.marks[sid] = arr.reduce((s, x) => s + (+x || 0), 0); }
-  save(); $('#mp_' + sid).innerHTML = mpText(a, sid);
+  save(); $('#mp_' + sid).innerHTML = mpText(a, sid); examLater(a);
 }
 function mkKey(e, el) { if (e.key !== 'Enter') return; e.preventDefault(); const l = [...document.querySelectorAll('.mk:not([disabled])')], n = l[l.indexOf(el) + 1]; if (n) { n.focus(); n.select && n.select(); } else el.blur(); }
 function toggleNS(sid) {
   const a = byId(DB.assessments, UI.aid); if (a.marks[sid] === 'NS') delete a.marks[sid]; else { a.marks[sid] = 'NS'; if (a.qm) delete a.qm[sid]; }
-  save(); const r = $('#mr_' + sid); r.innerHTML = markRow(a, byId(DB.students, sid), +r.dataset.i);
+  save(); const r = $('#mr_' + sid); r.innerHTML = markRow(a, byId(DB.students, sid), +r.dataset.i); examLater(a);
 }
 
 /* =====================================================================

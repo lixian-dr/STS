@@ -318,6 +318,47 @@
     go('settings'); h = document.querySelector('#main').innerHTML; ok(h.includes('Data safety &amp; backups') && h.indexOf('Subject &amp; term') < h.indexOf('Data safety'), 'online: backups tucked away at the end of Settings');
     DB = keepDB; PROF.info = keepInfo;
   }
+  // 9. a school exam linked to an STS assessment: marks typed once, here or in Innovista Shule
+  {
+    const keepDB = DB, keepInfo = PROF.info, EX = { id: 'ex1', title: 'TERMINAL EXAMINATION', form: 2, term: 'I', year: 2027, max_mark: 100, subject_ids: ['sBIO'], status: 'open' };
+    const M = new Map(), key = r => r.exam_id + '|' + r.student_id + '|' + r.subject_id, calls = [];
+    S.handle = (m, url, h, b) => {
+      const u = decodeURIComponent(url);
+      if (u.includes('/rest/v1/school_exams')) return { status: 200, body: JSON.stringify(u.includes('id=eq.ex1') ? [EX] : [EX, { ...EX, id: 'ex2', subject_ids: ['sCHE'] }]) };
+      if (u.includes('/rest/v1/school_exam_marks')) {
+        calls.push(m);
+        if (m === 'GET') return { status: 200, body: JSON.stringify([...M.values()].filter(r => u.includes('subject_id=eq.' + r.subject_id))) };
+        if (m === 'POST') { if (EX.status !== 'open') return { status: 403, body: '{"message":"denied"}' }; JSON.parse(b).forEach(r => M.set(key(r), r)); return { status: 201, body: '' }; }
+        if (m === 'DELETE') { const ids = (u.match(/student_id=in\.\(([^)]*)\)/) || [])[1].split(','); [...M.keys()].forEach(k => { if (ids.includes(k.split('|')[1])) M.delete(k); }); return { status: 204, body: '' }; }
+      }
+      return origHandle(m, url, h, b);
+    };
+    DB = blankDB(); Object.assign(DB.settings, { subjectId: 'sBIO', subjectEn: 'Biology' });
+    DB.classes = [{ id: 'k2a', name: 'Form 2A', form: 2, days: [], regStream: 'z2a' }, { id: 'k2b', name: 'Form 2B', form: 2, days: [], regStream: 'z2b' }];
+    DB.students = [{ id: 'a1', name: 'Amina', gender: 'F', classId: 'k2a', regId: 'R1', notes: [] }, { id: 'a2', name: 'Baraka', gender: 'M', classId: 'k2a', regId: 'R2', notes: [] },
+      { id: 'a3', name: 'Chausiku', gender: 'F', classId: 'k2b', regId: 'R3', notes: [] }, { id: 'a4', name: 'Dotto', gender: 'M', classId: 'k2b', notes: [] }];
+    DB.assessments = [{ id: 'q1', title: 'Quiz 1', catId: DB.settings.categories[0].id, classIds: ['k2a'], date: today(), topicIds: [], max: 50, questions: [], marks: { a1: 40, a2: 'NS' }, qm: {} }];
+    PROF.info = { sid: 'sch1', admin: false, school: 'K', streams: [] }; EXS.list = null;
+    M.set('ex1|R3|sBIO', { exam_id: 'ex1', student_id: 'R3', subject_id: 'sBIO', mark: 66, absent: false });
+    const l = await examList(true); ok(l.length === 1 && l[0].id === 'ex1', 'only exams of my subject and forms are offered');
+    go('assess'); await sleep(30); ok(document.querySelector('#exCard').innerHTML.includes('TERMINAL EXAMINATION'), 'Assessments page lists the school exam');
+    const ot = toast; toast = () => {};
+    examLinkForm('ex1'); document.querySelector('#f_xa').value = 'q1'; document.querySelector('#mok').onclick(); await until(() => !EXS.busy.size); await sleep(20);
+    const a = byId(DB.assessments, 'q1');
+    ok(a.exam && a.exam.id === 'ex1' && a.classIds.join() === 'k2a,k2b', 'linked to the existing quiz; the form\'s other stream added');
+    ok(M.get('ex1|R1|sBIO').mark === 80 && M.get('ex1|R2|sBIO').mark === 0, 'marks sent, scaled from /50 to /100; NS goes as 0');
+    ok(a.marks.a3 === 33, 'a mark entered at the school comes back (66/100 → 33/50)');
+    ok(a.exam.unlinked === 1 && !M.has('ex1|undefined|sBIO'), 'a student not on the school list is not sent');
+    M.set('ex1|R1|sBIO', { ...M.get('ex1|R1|sBIO'), mark: 90 }); a.marks.a2 = 20;
+    await examSync(a, true); ok(a.marks.a1 === 45 && M.get('ex1|R2|sBIO').mark === 40, 'changed at the school → taken here; changed here → sent');
+    delete a.marks.a3; await examSync(a, true); ok(!M.has('ex1|R3|sBIO'), 'a mark cleared here is removed at the school');
+    M.set('ex1|R2|sBIO', { ...M.get('ex1|R2|sBIO'), mark: 10 }); a.marks.a2 = 30;
+    await examSync(a, true); ok(a.marks.a2 === 30 && M.get('ex1|R2|sBIO').mark === 60, 'both changed while open: this device wins');
+    EX.status = 'closed'; M.set('ex1|R2|sBIO', { ...M.get('ex1|R2|sBIO'), mark: 70 }); a.marks.a2 = 5; const posts = calls.filter(x => x === 'POST').length;
+    await examSync(a, true); ok(a.marks.a2 === 35 && calls.filter(x => x === 'POST').length === posts, 'closed exam: the school\'s marks are kept, nothing sent');
+    go('marks', { aid: 'q1' }); ok(document.querySelector('#main').innerHTML.includes('id="exBar"') && document.querySelector('#main').innerHTML.includes('TERMINAL EXAMINATION'), 'marks screen shows the school-exam bar');
+    toast = ot; EX.status = 'open'; DB = keepDB; PROF.info = keepInfo; EXS.list = null;
+  }
   S.handle = origHandle;
   // 5. sign out signs out of every app on the Hub and returns to the Hub
   localStorage.setItem('srs-session-v1', '{"x":1}'); META.dirty = false; saveMeta();
