@@ -250,6 +250,18 @@ function blankDB() {
   };
 }
 let DB = blankDB();
+/* READ-ONLY since Phase 4 of Innovista Shule (20/12/2026): lessons, registers, marks and messages are now kept in
+   Madarasa yangu. STS still opens and shows everything, but changes are not kept and nothing is sent online.
+   The database refuses writes to sts_data and sts_snapshots too, so the Android app is read-only as well. */
+let READ_ONLY = true; const MADARASA_URL = 'https://shule.innovistaprime.com/madarasa';
+const RO_MSG = 'STS sasa ni ya kusoma tu. Tumia Madarasa yangu kwenye Innovista Shule. (STS is now read-only: use Madarasa yangu.)';
+const RO = { saved: null, allow: false };
+function roMark() { try { RO.saved = JSON.stringify(DB); } catch (e) {} }
+function roBanner() {
+  return `<div class="card" role="note" style="border-left:4px solid var(--acc)"><b>STS sasa ni ya kusoma tu (read-only).</b>
+  <p class="mu">Vipindi, mahudhurio, alama na ujumbe kwa wazazi sasa vinawekwa kwenye <b>Madarasa yangu</b>. Hapa unaweza kuangalia kumbukumbu za zamani tu; mabadiliko hayahifadhiwi.</p>
+  <div class="row wrap"><button class="btn pri" onclick="openOut(MADARASA_URL)">Fungua Madarasa yangu →</button></div></div>`;
+}
 
 /* ---------- small helpers ---------- */
 let OVR = null; // language override (the app screens force English)
@@ -470,7 +482,7 @@ function switchSubject(id) {
   const cur = DB; delete cur.others; others[subjKey(cur)] = cur;
   next.others = others; DB = next;
   Object.assign(UI, { cf: '', acid: '', mc: '', aid: '', af: '' });
-  save(); go('dash'); toast('Now working on ' + DB.settings.subjectEn);
+  RO.allow = true; try { save(); } finally { RO.allow = false; } go('dash'); toast('Now working on ' + DB.settings.subjectEn);
 }
 /* Keep a copy of unreadable data instead of overwriting it, so nothing is ever silently lost */
 function keepCopy(raw, why) { try { localStorage.setItem(KEY + '_rescue_' + Date.now(), raw); console.error('Data kept aside:', why); } catch (e) {} }
@@ -485,12 +497,17 @@ function loadPlain() {
 /* Save the whole database. With a PIN, the data is encrypted before it is written (see SECTION M). */
 function save() {
   if (SEC.locked) return;                    // never write while the lock screen is showing
+  if (READ_ONLY && !CLOUD.applying && !RO.allow) {
+    if (RO.saved != null) { try { DB = migrate(JSON.parse(RO.saved)); } catch (e) { console.error(e); } }
+    toast(RO_MSG); setTimeout(render, 0); return;
+  }
   let json; try { json = JSON.stringify(DB); } catch (e) { console.error(e); return; }
   if (SEC.lock && SEC.dk) { SEC.pending = json; pump(); }
   else {
     try { localStorage.setItem(KEY, json); }
     catch (e) { console.error(e); toast('⚠ Could not save (storage full?). Export a backup now.'); }
   }
+  if (READ_ONLY) { roMark(); return; }       // read-only: kept on this device only as the copy shown, never uploaded
   cloudDirty();                              // upload to the online account (SECTION N)
 }
 /* the menu button opens the menu on a phone; on a wide screen it hides or shows the left panel for more room (remembered) */
@@ -510,7 +527,7 @@ function render() {
     : `<div class="nsub">${esc(s.subjectEn)} • Muhula ${esc(s.term)} ${esc(s.year)}</div>`) + NAV.map(n => `<button class="${cur === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span class="ic">${n[1]}</span>${n[2]}</button>`).join('')
     + `<div class="ver">Subject Teacher System v${APP_VERSION}<br>Made by <a href="#" onclick="go('settings');setTimeout(()=>{const e=$('.ip');e&&e.scrollIntoView()},50);return false">${BRAND.name}</a></div>`;
   $('#lockBtn').classList.toggle('hid', !SEC.lock);
-  try { VIEWS[v](); if (v === 'dash' && apkUpd) $('#main').insertAdjacentHTML('afterbegin', `<div class="card" style="border-left:4px solid var(--acc)"><b>A new version of the app is available (${esc(apkUpd.tag)}).</b><p class="mu">Download it and install it over this one — your data stays. Export a backup first to be safe.</p><p class="mu">If the phone says <b>App not installed</b>, uninstall the old app first, then install the new one and sign in again.</p><div class="row wrap"><button class="btn pri" onclick="openOut(apkUpd.url)">⬇ Download update</button><button class="btn" onclick="apkSkip()">Not now</button></div></div>`); } catch (e) { console.error(e); $('#main').innerHTML = `<div class="card">Sorry, this page could not be shown: ${esc(e.message)}</div>`; }
+  try { VIEWS[v](); if (READ_ONLY) $('#main').insertAdjacentHTML('afterbegin', roBanner()); if (v === 'dash' && apkUpd) $('#main').insertAdjacentHTML('afterbegin', `<div class="card" style="border-left:4px solid var(--acc)"><b>A new version of the app is available (${esc(apkUpd.tag)}).</b><p class="mu">Download it and install it over this one — your data stays. Export a backup first to be safe.</p><p class="mu">If the phone says <b>App not installed</b>, uninstall the old app first, then install the new one and sign in again.</p><div class="row wrap"><button class="btn pri" onclick="openOut(apkUpd.url)">⬇ Download update</button><button class="btn" onclick="apkSkip()">Not now</button></div></div>`); } catch (e) { console.error(e); $('#main').innerHTML = `<div class="card">Sorry, this page could not be shown: ${esc(e.message)}</div>`; }
 }
 let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
@@ -1375,6 +1392,7 @@ function regApply() {
 }
 /* send one STS student's details to the school list (after an edit, or to add a name); offline: retried later */
 async function regSync(s, quiet) {
+  if (READ_ONLY) return;
   const c = byId(DB.classes, s.classId), stream = c && c.regStream;
   if (!SESS || (!s.regId && !stream)) return;
   const warn = t => { if (!quiet && !REG.warned) { REG.warned = true; toast(t); } };
@@ -1483,6 +1501,7 @@ async function examList(force) {
   return EXS.list;
 }
 async function examSync(a, quiet) {
+  if (READ_ONLY) return null;
   if (!a || !a.exam || !SESS || !PROF.info || navigator.onLine === false) return null;
   if (EXS.busy.has(a.id)) { EXS.again = EXS.again || new Set(); EXS.again.add(a.id); return null; }
   EXS.busy.add(a.id); const subj = DB.settings.subjectId, X = a.exam;
@@ -2213,7 +2232,7 @@ if (location.protocol.indexOf('http') === 0 && !CAP) {
    - localStorage[KEY] holds 'ENC1:{iv,ct}' when a PIN is set, plain JSON otherwise.
    Write order is chosen so a crash at any moment never leaves data unreadable.
    ===================================================================== */
-const APP_VERSION = '3.3.0';
+const APP_VERSION = '3.4.0';
 const LOCKKEY = 'subjectTeacherSystem_lock_v1', TRYKEY = 'subjectTeacherSystem_tries_v1', ITER = 150000;
 const SEC = { lock: null, dk: null, raw: null, pending: null, writing: null, locked: false, last: Date.now(), pin: '' };
 const enc8 = new TextEncoder(), dec8 = new TextDecoder();
@@ -2267,7 +2286,7 @@ async function openWith(raw) {
   if (!s) d = blankDB();
   else if (s.startsWith('ENC1:')) d = JSON.parse(dec8.decode(await aesDec(dk, JSON.parse(s.slice(5)))));
   else { d = JSON.parse(s); plain = true; }   // PIN was just created and the first encrypted save had not finished
-  SEC.raw = raw; SEC.dk = dk; DB = migrate(d); SEC.locked = false; SEC.last = Date.now(); okTry();
+  SEC.raw = raw; SEC.dk = dk; DB = migrate(d); roMark(); SEC.locked = false; SEC.last = Date.now(); okTry();
   if (SEC.lock.hello !== (DB.settings.teacher || '')) { SEC.lock.hello = DB.settings.teacher || ''; writeLock(); }
   $('#lock').classList.add('hid'); $('#app').classList.remove('hid');
   if (plain) save();
@@ -2309,7 +2328,7 @@ async function lkTry(pin) {
 /* Lock immediately: finish saving, then drop the data and the key from memory */
 async function lockNow() {
   if (!SEC.lock || SEC.locked) return;
-  await flush(); SEC.dk = null; SEC.raw = null; DB = blankDB(); UI.queue = null;
+  await flush(); SEC.dk = null; SEC.raw = null; DB = blankDB(); roMark(); UI.queue = null;
   closeModal(); $('#main').innerHTML = ''; $('#printArea').innerHTML = ''; showLock();
 }
 /* Auto-lock after N minutes without use (time away from the app counts too) */
@@ -2431,7 +2450,7 @@ function startApp() {
   if (SEC.lock) {
     if (!cryptoOK()) { $('#app').classList.add('hid'); $('#lock').classList.remove('hid'); SEC.locked = true; $('#lkMsg').textContent = 'This app is protected with a PIN. Open it from its web address (https) to unlock it.'; return; }
     showLock();
-  } else { DB = loadPlain(); render(); afterOpen(); }
+  } else { DB = loadPlain(); roMark(); render(); afterOpen(); }
 }
 
 /* =====================================================================
@@ -2538,6 +2557,7 @@ function setStatus(s, msg) {
   if (typeof attSaveRefresh === 'function') attSaveRefresh();
 }
 function statusText() {
+  if (READ_ONLY && CLOUD.status === 'ok') return 'STS is read-only: nothing is changed here. Use Madarasa yangu in Innovista Shule.';
   return { ok: 'All changes are saved online' + (META.lastSync ? ' (' + fmtTime(META.lastSync) + ')' : ''), saving: 'Saving your changes online…', offline: 'No internet — changes are kept on this device and will be saved online automatically',
     error: 'Could not save online: ' + CLOUD.msg + '. Your changes are safe on this device; the app will keep trying.', login: 'Your sign-in has expired. Tap to sign in again; your changes are safe on this device.', idle: 'Signed in' }[CLOUD.status];
 }
@@ -2562,6 +2582,16 @@ async function syncNow() {
   if (!SESS || SEC.locked || CLOUD.syncing) return;
   if (navigator.onLine === false) return setStatus('offline');
   CLOUD.syncing = true; let again = false;
+  if (READ_ONLY) {
+    try {
+      const rows = await api('/rest/v1/sts_data?select=rev&user_id=eq.' + SESS.user.id), cloud = rows && rows[0];
+      if (META.dirty) { keepCopy(JSON.stringify(DB), 'not sent before STS became read-only'); META.dirty = false; saveMeta(); }
+      if (cloud && cloud.rev !== META.rev && $('#modal').classList.contains('hid')) await pull();
+      META.lastSync = Date.now(); saveMeta(); setStatus('ok');
+    } catch (e) { if (e.offline) setStatus('offline'); else if (e.login) setStatus('login'); else { console.error(e); setStatus('error', e.message); } }
+    finally { CLOUD.syncing = false; }
+    return;
+  }
   try {
     const uid = SESS.user.id;
     const rows = await api('/rest/v1/sts_data?select=rev,updated_at,device&user_id=eq.' + uid);
@@ -2654,7 +2684,7 @@ function claimDevice() {
   if (META.uid && META.uid !== SESS.user.id) {         // data on this device belongs to a different account: keep a copy aside, start clean
     const raw = localStorage.getItem(KEY); if (raw) keepCopy(raw, 'data of another account');
     localStorage.removeItem(KEY); if (SEC.lock) { localStorage.removeItem(LOCKKEY); SEC.lock = null; SEC.dk = null; }
-    DB = blankDB(); META = {};
+    DB = blankDB(); roMark(); META = {};
   }
 }
 /* Called when the data is open (after the PIN, or straight away without a PIN) */

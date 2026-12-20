@@ -1,7 +1,7 @@
 const els = {};
 const mkEl = () => { const cl = new Set(); const e = { innerHTML: '', textContent: '', value: '', style: {}, dataset: { i: 0 }, disabled: false, offsetWidth: 1,
   classList: { add: c => cl.add(c), remove: c => cl.delete(c), toggle: (c, f) => { (f === undefined ? !cl.has(c) : f) ? cl.add(c) : cl.delete(c); }, contains: c => cl.has(c) },
-  querySelectorAll: () => [], querySelector: () => null, appendChild() {}, click() {}, remove() {}, select() {}, focus() {} };
+  querySelectorAll: () => [], querySelector: () => null, insertAdjacentHTML(w, h) { this.innerHTML = w === 'afterbegin' ? h + this.innerHTML : this.innerHTML + h; }, appendChild() {}, click() {}, remove() {}, select() {}, focus() {} };
   e.previousElementSibling = { classList: { add() {}, remove() {} } }; return e; };
 globalThis.document = { querySelector: s => els[s] || (els[s] = mkEl()), querySelectorAll: () => [], createElement: mkEl, body: mkEl(), addEventListener() {}, visibilityState: 'visible', execCommand() {} };
 globalThis.__store = new Map();

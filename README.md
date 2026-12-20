@@ -7,6 +7,8 @@ A web app for a Tanzanian secondary school subject teacher (O-Level, Form 1–4)
 
 Made by **Innovista Prime** · WhatsApp 0692219480
 
+> **Read-only since 20/12/2026 (v3.4.0).** Lessons, registers, assessments, topic coverage, comments and parent messages are now kept in **Madarasa yangu** in Innovista Shule (https://shule.innovistaprime.com/madarasa). STS still opens and shows the old records, with a link to Madarasa on every page; changes are not kept and nothing is sent online. The database refuses writes to `sts_data` and `sts_snapshots` as well, so older Android app versions are read-only too. Tests: `node tests/ro-run.mjs` (read-only), `node tests/run.mjs` and `node tests/hub-run.mjs` (the app as it was).
+
 Each teacher signs in with their own email and password. Their data is saved in their private online account **and** on the device, so the app works without internet, shows the same data on phone and laptop, and nothing is lost if a phone is lost.
 
 ## Features
